@@ -150,7 +150,9 @@ jobs:
         run: python -m pip install -r requirements.lock --require-hashes
 
       - name: Vulnerability audit
-        run: pip-audit -r requirements.lock --require-hashes --progress-spinner off
+        # CVE-2026-137940: ImageMath crash, no fixed Pillow release yet.
+        # The app never opens images. Remove once Pillow ships a fix.
+        run: pip-audit -r requirements.lock --require-hashes --progress-spinner off --ignore-vuln CVE-2026-137940
 
       - name: Cache the embedding model
         uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9
