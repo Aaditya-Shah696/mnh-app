@@ -69,6 +69,88 @@ def test_deidentify_keeps_clinical_notation():
     assert drafting.deidentify(text, names=["Riya Patel"]) == text
 
 
+@pytest.mark.parametrize("phone", [
+    "9876543210", "09876543210", "+91 98765 43210", "+91-9876543210", "0091 9876543210",
+    "919876543210", "98765-43210", "987 654 3210", "9876 543 210", "+91 (0) 98765 43210",
+    "022-26123456", "022 2612 3456", "(022) 26123456", "0231-2654321", "02312 265432",
+    "+91 22 2612 3456", "26123456", "98250  12345", "98250 - 12345",
+])
+def test_deidentify_removes_indian_phone_formats(phone):
+    assert drafting.deidentify(f"Call {phone}, if fever recurs", names=[]) == (
+        "Call [phone], if fever recurs"
+    )
+
+
+def test_deidentify_removes_short_or_oddly_spaced_numbers_after_a_phone_word():
+    for text in ("Mob: 98 76 54 32 10", "Phone no. 265 4321", "Contact - 2654321"):
+        out = drafting.deidentify(text, names=[])
+        assert "[phone]" in out and not any(c.isdigit() for c in out), out
+
+
+@pytest.mark.parametrize("date", [
+    "12/07/2026", "12-7-26", "12.07.2026", "12 / 07 / 2026", "2026-07-12", "2026/07/12",
+    "2026-07-12T10:00", "12 July 2026", "12 July", "12th July, 2026", "12th of July", "12 july",
+    "12-Jul-26", "12Jul2026", "July 12, 2026", "July 12th", "Jul 12", "July 2026", "JULY 2026",
+    "12 Sept 2026", "12 May", "12 may", "May 12", "12/07", "12/7", "3/07", "20/7",
+    "12-07", "12.07", "10-12 July", "10 to 12 July 2026", "02 07 2026",
+])
+def test_deidentify_removes_date_formats(date):
+    assert drafting.deidentify(f"Admitted on {date}, with fever", names=[]) == (
+        "Admitted on [date], with fever"
+    )
+
+
+@pytest.mark.parametrize("text, expected", [
+    ("Ward stay 12/7-15/7", "Ward stay [date]-[date]"),
+    ("Fever from 12-07 to 15-07", "Fever from [date] to [date]"),
+    ("Pain since 12/7, rash since 14-07", "Pain since [date], rash since [date]"),
+])
+def test_deidentify_removes_date_ranges(text, expected):
+    assert drafting.deidentify(text, names=[]) == expected
+
+
+@pytest.mark.parametrize("text", [
+    "PCM 1-0-1, BP 104/70, SpO2 96%, platelets 1,20,000, 10-15 mg/kg",
+    "Tab Montelukast-Levocetirizine 10/5 mg, Norfloxacin-Tinidazole 400/600 mg",
+    "Loose stools 10-12 per day for 5-7 days",
+    "Syp PCM 0-0-1/2, 1/2 tab twice daily, 1/2 NS at 40 ml/hr",
+    "Systolic murmur 3/6, power 5/5, GCS 15/15, Apgar 8/10",
+    "Grade 3/6 murmur at the apex",
+    "Amoxicillin for 5/7",
+    "Hb 12.07, CRP 6.05, pH 7.35, urine pus cells 4-5/hpf",
+    "Creatinine fell from 1.02 to 0.08",
+    "WBC 12000, platelets 150000, ESR 20",
+    "SpO2 96 98 97 99 98 on room air",
+    "Give 2 may repeat after 6 hours; may 2 hourly nebulise",
+    "Mother reports fever. Father has asthma. Mother HIV negative",
+    "Mother: Diabetic. Father Healthy. Mother Gives history of cough",
+    "X-ray s/o Pneumonia, c/o Fever, MR on echo",
+])
+def test_deidentify_keeps_clinical_text(text):
+    assert drafting.deidentify(text, names=["Riya Patel"]) == text
+
+
+@pytest.mark.parametrize("text, expected", [
+    ("Mother Sunita reports fever", "Mother [name] reports fever"),
+    ("mother (Sunita Patil) reports fever", "mother ([name]) reports fever"),
+    ("Sunita (mother) reports fever", "[name] (mother) reports fever"),
+    ("Father: Rajesh Kumar Mehta", "Father: [name]"),
+    ("Mother's name is sunita", "Mother's name is [name]"),
+    ("Informant Mrs. Sunita Mehta", "Informant Mrs. [name]"),
+    ("S/O Mr Rajesh Mehta", "S/O Mr [name]"),
+    ("Mother Sunita came. Later SUNITA left", "Mother [name] came. Later [name] left"),
+])
+def test_deidentify_removes_named_relatives(text, expected):
+    assert drafting.deidentify(text, names=["Aarav Mehta"]) == expected
+
+
+def test_relative_named_in_one_field_is_removed_from_the_others():
+    fields = _fields(history="Mother Sunita noticed fever", course_in_hospital="Sunita was counselled")
+    text = drafting.record_text(fields, sex="M", names=["Aarav Mehta"])
+    assert "Sunita" not in text
+    assert "[name] was counselled" in text
+
+
 def test_deidentify_collapses_repeated_replacements_and_handles_empty():
     assert drafting.deidentify("Riya Patel Riya improved", names=["Riya Patel"]) == "the child improved"
     assert drafting.deidentify(None, names=["X"]) == ""

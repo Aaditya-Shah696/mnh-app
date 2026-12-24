@@ -9,9 +9,12 @@ whether to insert it. This module never saves anything.
 Fails loudly: when drafting is switched off or has no API key, callers get
 DraftingUnavailable. There is no template or canned-text fallback.
 
-Privacy: the model never receives a patient name, date of birth, IPD number,
-calendar date or phone number. The current patient's name (and each past
-case's own patient's name) is scrubbed from free text before sending.
+Privacy: the patient's name, date of birth and IPD number fields, the
+admission and discharge dates, the ward and the doctor are never sent. Free
+text is scrubbed of the patient's name and IPD number, dates, phone numbers,
+and relatives named after a relationship word or title. That scrubbing is
+pattern matching: it covers the formats in tests/test_drafting.py and cannot
+guarantee that every identifier typed into free text is caught.
 """
 from __future__ import annotations
 
@@ -156,11 +159,142 @@ def _fallback_kwargs(model: str) -> dict:
 
 # ---------- De-identification ----------
 
-_PHONE = re.compile(r"(?<!\d)(?:\+?91[\s-]?)?[6-9]\d{4}[\s-]?\d{5}(?!\d)")
-_DATE = re.compile(
-    r"\b\d{1,2}[/.-]\d{1,2}[/.-]\d{2,4}\b"            # 12/07/2026, 12-7-26
-    r"|\b\d{4}-\d{2}-\d{2}(?:[T ]\d{2}:\d{2}(?::\d{2})?)?\b"  # 2026-07-12[T10:00]
+# Bare numbers must be grouped as phone numbers are (three or more digits
+# first), so a run of readings such as "SpO2 96 98 97 99 98" is kept. After a
+# word like "mobile" any grouping counts.
+_PHONE = re.compile(
+    r"""
+    (?<![\d.])(?:(?:\+|00)?91[\s.-]*)?(?:\(?0\)?[\s.-]*)?          # +91, 0091, 0
+        [6-9](?:\d{4}[\s.-]{0,3}\d{5}|\d{2}[\s.-]\d{3}[\s.-]?\d{4}
+              |\d{3}[\s.-]\d{3}[\s.-]?\d{3}|\d{2}[\s.-]\d{7})(?!\d)
+    | (?:\+|(?<!\d)00)[1-9]\d{0,2}(?:[\s().-]{0,3}\d){8,12}(?!\d)  # +91 22 2612 3456
+    | (?<![\d.])\(?0[1-9]\d{1,3}\)?[\s-]*\d{3,4}[\s-]?\d{3,4}(?!\d)  # 022-26123456
+    | (?<![\d.])\d{8,}(?!\d)                                       # any long number
+    """,
+    re.VERBOSE,
 )
+_PHONE_AFTER_WORD = re.compile(
+    r"(\b(?:phone|ph|mobile|mob|tel|telephone|contact|whatsapp|call)\b"
+    r"(?:\s*(?:no|number)\b)?[\s.:-]*)\+?\d(?:[\s-]?\d){5,13}(?!\d)",
+    re.IGNORECASE,
+)
+
+_UNIT = r"(?!\s*(?:mg|mcg|ml|g|gm|kg|%|tabs?|tablets?|hourly|hrly|hours?|hrs?|times)(?!\w))"
+_MONTH = (
+    r"(?:jan(?:uary)?|feb(?:ruary)?|mar(?:ch)?|apr(?:il)?|june?|july?|aug(?:ust)?"
+    r"|sept?(?:ember)?|oct(?:ober)?|nov(?:ember)?|dec(?:ember)?|(?-i:May|MAY))"
+)
+_DAY = r"(?:0?[1-9]|[12]\d|3[01])"
+_YEAR = r"(?:\d{4}|'?\d{2})(?!\d)"
+_DATE = re.compile(
+    # 2026-07-12[T10:00], 2026/07/12
+    r"\b\d{4}[/.-]\d{1,2}[/.-]\d{1,2}(?:[T ]\d{2}:\d{2}(?::\d{2})?)?\b"
+    # 12/07/2026, 12-7-26, 12 / 07 / 2026
+    r"|\b\d{1,2}\s?[/.-]\s?\d{1,2}\s?[/.-]\s?\d{2,4}\b(?!\s?/\s?\d)"
+    # 02 07 2026
+    rf"|\b{_DAY}\s(?:0?[1-9]|1[0-2])\s(?:19|20)\d{{2}}\b"
+    # 12 July, 12th of July 2026, 10-12 July, 12-Jul-26, 12Jul2026
+    rf"|\b(?:{_DAY}(?:st|nd|rd|th)?\s*(?:-|to|and|&)\s*)?{_DAY}(?:st|nd|rd|th)?"
+    rf"[\s.-]*(?:of\s+)?{_MONTH}(?![a-z])(?:[\s,.-]*{_YEAR}{_UNIT})?"
+    # "12 may" in lower case, but not "give 2 may repeat"
+    rf"|\b{_DAY}(?:st|nd|rd|th)?[\s-]*(?:of\s+)?may\b"
+    r"(?!\s+(?:be|have|need|require|repeat|give|take|use|increase|continue|start|stop|not|also)\b)"
+    rf"(?:[\s,-]*{_YEAR}{_UNIT})?"
+    # July 12, July 12th 2026, July 2026
+    rf"|\b{_MONTH}[\s.,-]*(?:{_DAY}(?:st|nd|rd|th)?(?!\d){_UNIT}(?:[\s,]+\d{{4}}\b)?|\d{{4}}\b)"
+    # "since 12-07", "admitted 12.07": only after a date word, since a bare
+    # 12.07 is usually a lab value
+    r"|(?:(?<=\bon )|(?<=\bdated )|(?<=\badmitted )|(?<=\bdischarged ))"
+    r"\d{1,2}[.-](?:0[1-9]|1[0-2])\b(?![.-]?\d)" + _UNIT +
+    # dash only here: "fell from 1.02 to 0.08" is a lab trend
+    r"|(?:(?<=\bsince )|(?<=\bfrom )|(?<=\btill )|(?<=\buntil )|(?<=\bto ))"
+    r"\d{1,2}-0[1-9]\b(?!-?\d)" + _UNIT,
+    re.IGNORECASE,
+)
+
+# Day/month without a year looks like a fraction, a score or a combined dose,
+# so each match is judged by what surrounds it; the default is to redact.
+_DAY_MONTH = re.compile(r"(?<![\d/.])(\d{1,2})\s?/\s?(\d{1,2})(?![\d/]|\.\d)")
+_SCORE_BEFORE = re.compile(
+    r"\b(?:murmur|power|gcs|apgar|scores?|pain|reflex(?:es)?|vision|grade)\b"
+    r"(?:\s+(?:is|was|of|score|grade))?[\s:=,/\d-]*$", re.IGNORECASE,
+)
+_DURATION_BEFORE = re.compile(r"(?:\bfor|\bx|×)\s*$", re.IGNORECASE)
+_DOSE_AFTER = re.compile(r"\s*(?:(?:mg|mcg|ml|gm?|murmur|hpf)\b|%)", re.IGNORECASE)
+_AMOUNT_AFTER = re.compile(
+    r"\s*(?:tabs?|tablets?|caps?|tsf|tsp|cups?|strength|normal|saline|ns|dns|rl|isolyte"
+    r"|amp|ampoules?|vials?|sachets?|puffs?|litres?|l|hours?|hrs?|hourly)\b", re.IGNORECASE,
+)
+
+
+def _redact_day_month(match: re.Match) -> str:
+    first, second = match.group(1), match.group(2)
+    a, b = int(first), int(second)
+    if not ((1 <= a <= 31 and 1 <= b <= 12) or (1 <= a <= 12 and 1 <= b <= 31)):
+        return match.group()  # 15/15, 90/60
+    before = match.string[max(0, match.start() - 60):match.start()]
+    after = match.string[match.end():match.end() + 20]
+    if _DOSE_AFTER.match(after):
+        return match.group()  # 10/5 mg
+    if "0" not in (first[0], second[0]):
+        if _SCORE_BEFORE.search(before):
+            return match.group()  # murmur 3/6
+        if b in (7, 12) and _DURATION_BEFORE.search(before):
+            return match.group()  # for 5/7: five days
+        if a < b <= 4 and (_AMOUNT_AFTER.match(after) or re.search(r"\d-$", before)):
+            return match.group()  # 1/2 tab, 0-0-1/2
+    return "[date]"
+
+
+# Relatives are not stored as fields, so their names are found by context: a
+# relationship word or a title followed by a capitalised name. A name typed in
+# lower case with no such cue cannot be told from an ordinary word.
+_CAP_NAME = r"[A-Z][a-z]+(?:[ \t]+[A-Z][a-z]+){0,3}"
+_ANY_NAME = r"[A-Za-z]{2,}(?:[ \t]+[A-Z][A-Za-z]+){0,3}"
+_RELATION = (
+    r"(?i:mother|father|mom|mum|dad|parents?|guardian|grandmother|grandfather|aunt|uncle"
+    r"|brother|sister|informant|attendant)"
+)
+_TITLE = r"(?:Mrs|Mr|Ms|Smt|Shri|Sri|MRS|SMT|SHRI)"
+_RELATIVE = re.compile(
+    rf"(?P<named>\b{_RELATION}(?:['’]s)?[ \t]+(?i:name)(?:[ \t]+(?i:is))?[ \t:-]+(?:{_TITLE}\.?[ \t]+)?)"
+    rf"(?P<name1>{_ANY_NAME})"
+    rf"|(?P<titled>\b{_TITLE}\.?[ \t]+)(?P<name2>[A-Z][A-Za-z]+(?:[ \t]+[A-Z][A-Za-z]+){{0,3}})"
+    rf"|(?P<related>\b{_RELATION}[ \t]*[:,(-]?[ \t]*(?:(?i:is|named)[ \t]+)?)(?P<name3>(?!{_TITLE}\b|Dr\b){_CAP_NAME})"
+    rf"|\b(?P<name4>{_CAP_NAME})(?=[ \t]*\([ \t]*{_RELATION}\b)"
+)
+# Capitalised words that follow "Mother" in ordinary notes and are not names.
+_NOT_A_NAME = frozenset("""
+    a an and any also alive anaemia anaemic anemia anemic antenatal anxious apparently asthma
+    asthmatic asymptomatic aware blood breast brought called came carrier claims complained
+    complains concerned confirmed consanguineous counselled counseled covid declined denied
+    denies diabetes diabetic did does epilepsy epileptic explained febrile feels fever fit found
+    gave gives given had has have healthy hiv hypertension hypertensive hypothyroid hypothyroidism
+    informed insists is known lactating migraine negative nil no none normal not noted noticed
+    observed obese on otherwise positive pregnant present primigravida refused refuses report
+    reported reports requested requests said says smoker smokes states stated suffering suffers
+    taking thalassemia thalassaemia thinks tuberculosis told treated unwell vaccinated
+    was well were who will with worried
+""".split())
+
+
+def _relative_name(match: re.Match) -> str | None:
+    name = match.group("name1") or match.group("name2") or match.group("name3") or match.group("name4")
+    return None if name.split()[0].lower() in _NOT_A_NAME else name
+
+
+def relative_names(text: str | None) -> list[str]:
+    """Names of relatives that the text itself identifies as such."""
+    return [n for n in map(_relative_name, _RELATIVE.finditer(text or "")) if n]
+
+
+def _redact_relative(match: re.Match) -> str:
+    if _relative_name(match) is None:
+        return match.group()
+    cue = match.group("named") or match.group("titled") or match.group("related") or ""
+    return cue + "[name]"
+
+
 _REPEATED_CHILD = re.compile(r"\bthe child(?:\s+the child)+\b", re.IGNORECASE)
 
 
@@ -188,19 +322,32 @@ def _name_patterns(names: list[str]) -> list[re.Pattern]:
     return patterns
 
 
-def deidentify(text: str | None, *, names: list[str], ipd_numbers: list[str] = ()) -> str:
+def deidentify(
+    text: str | None, *, names: list[str], ipd_numbers: list[str] = (),
+    relatives: list[str] = (),
+) -> str:
     """Remove patient identifiers from free text. Over-redaction is accepted;
-    under-redaction is the failure this exists to prevent."""
+    under-redaction is the failure this exists to prevent. `relatives` are
+    names found in the record's other fields; any this text identifies itself
+    are added to them."""
     if not text:
         return ""
     out = text
     for ipd in ipd_numbers:
         if ipd and ipd.strip():
             out = re.sub(re.escape(ipd.strip()), "[IPD]", out, flags=re.IGNORECASE)
+    out = _DATE.sub("[date]", out)  # before phones: 2026-07-12 is also digits
     out = _PHONE.sub("[phone]", out)
-    out = _DATE.sub("[date]", out)
+    out = _PHONE_AFTER_WORD.sub(r"\1[phone]", out)
+    out = _DAY_MONTH.sub(_redact_day_month, out)
+
+    relatives = [*relatives, *relative_names(out)]
+    out = _RELATIVE.sub(_redact_relative, out)
     for pattern in _name_patterns(names):
         out = pattern.sub("the child", out)
+    # After the patient's own names, so a shared surname reads "the child".
+    for pattern in _name_patterns(relatives):
+        out = pattern.sub("[name]", out)
     return _REPEATED_CHILD.sub("the child", out)
 
 
@@ -265,7 +412,13 @@ def record_text(fields, *, sex: str | None, names: list[str]) -> str:
     clinical content is included: no name, dates, IPD number, ward or
     doctor."""
     ipd = [_get(fields, "ipd_number") or ""]
-    clean = lambda v: deidentify(v, names=names, ipd_numbers=ipd).strip()  # noqa: E731
+    items = _get(fields, "treatment_items") or []
+    free_text = [_get(fields, key) for key, _ in _SCALAR_LABELS]
+    free_text += [_get(fields, "course_in_hospital"), *map(_treatment_line, items)]
+    relatives = [name for value in free_text for name in relative_names(value)]
+
+    def clean(value):
+        return deidentify(value, names=names, ipd_numbers=ipd, relatives=relatives).strip()
 
     lines = []
     if sex:
@@ -285,7 +438,6 @@ def record_text(fields, *, sex: str | None, names: list[str]) -> str:
     if absent:
         lines.append("Signs absent: " + ", ".join(absent))
 
-    items = _get(fields, "treatment_items") or []
     for category, label in (("hospital", "Treatment given in hospital"),
                             ("discharge", "Medicines on discharge")):
         rows = [clean(_treatment_line(t)) for t in items if _get(t, "category") == category]
@@ -344,8 +496,14 @@ def select_exemplars(
             continue
         names = [record.patient.name] if record.patient else []
         ipd = [record.ipd_number or ""]
-        diagnosis = deidentify(record.diagnosis, names=names, ipd_numbers=ipd).strip()
-        course = deidentify(record.course_in_hospital, names=names, ipd_numbers=ipd).strip()
+        relatives = [
+            *relative_names(record.diagnosis), *relative_names(record.history),
+            *relative_names(record.course_in_hospital),
+        ]
+        diagnosis, course = (
+            deidentify(value, names=names, ipd_numbers=ipd, relatives=relatives).strip()
+            for value in (record.diagnosis, record.course_in_hospital)
+        )
         if len(course) > EXEMPLAR_COURSE_CHARS:
             course = course[:EXEMPLAR_COURSE_CHARS].rsplit(" ", 1)[0] + " …"
         out.append((record_id, f"Diagnosis: {diagnosis or 'not recorded'}\nCourse in hospital: {course}"))
@@ -373,8 +531,8 @@ the draft around those notes; they are the doctor's own account.
 - Write concise clinical English as used in Indian discharge summaries: past \
 tense, third person, "the child", no headings, no bullet points, usually three \
 to six sentences.
-- Identifiers have been removed and appear as "the child", [IPD], [date] or \
-[phone]. Do not try to restore them.
+- Identifiers have been removed and appear as "the child", [name] (a relative), \
+[IPD], [date] or [phone]. Do not try to restore them.
 - If the record holds too little to write a meaningful section, return an \
 empty course_in_hospital and say what is needed in missing_information."""
 

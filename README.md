@@ -278,8 +278,10 @@ How a draft is made (retrieval-augmented generation):
 2. **De-identify.** The current record is turned into labelled clinical
    lines with no name, date of birth, IPD number, ward, calendar dates or
    doctor. Free text in it and in each past case is scrubbed of that
-   patient's name parts, IPD number, phone numbers and dates. Length of stay
-   is sent instead of dates.
+   patient's name parts, IPD number, phone numbers and dates, and of
+   relatives named after a word such as "mother" or "Mrs". Length of stay is
+   sent instead of dates. The scrubbing is pattern matching, so an unusual
+   format, or a relative's name with no such word before it, can get through.
 3. **Generate.** Claude (`claude-sonnet-5-5` by default) returns structured
    output: the draft plus a list of facts the record does not state (for
    example "SpO2 at discharge?"). The prompt forbids adding facts that are
