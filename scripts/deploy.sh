@@ -115,7 +115,10 @@ log "Install locked dependencies (hash-checked)"
 as_mnh "$VENV/bin/pip" install -r "$APP_DIR/requirements.lock" --require-hashes -q
 
 log "Vulnerability audit"
-as_mnh "$VENV/bin/pip-audit" -r "$APP_DIR/requirements.lock" --require-hashes --progress-spinner off
+# Keep the exception the same as in .github/workflows/ci.yml.
+# CVE-2026-137940: ImageMath crash, no fixed Pillow release yet.
+# The app never opens images. Remove once Pillow ships a fix.
+as_mnh "$VENV/bin/pip-audit" -r "$APP_DIR/requirements.lock" --require-hashes --progress-spinner off --ignore-vuln CVE-2026-137940
 
 log "Database migration"
 migrated=1
