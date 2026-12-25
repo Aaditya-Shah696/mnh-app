@@ -1,11 +1,12 @@
 from __future__ import annotations
 
 import re
+from datetime import date
 from typing import Literal
 
 from fastapi import APIRouter, Depends, HTTPException, Query, Request
 from fastapi.responses import Response
-from sqlalchemy import select
+from sqlalchemy import select, update
 from sqlalchemy.orm import Session, selectinload
 
 from .. import auth, config, models, schemas
@@ -179,6 +180,42 @@ def list_records(
     return [_summary(r) for r in db.scalars(stmt).all()]
 
 
+@router.get("/follow-ups", response_model=list[schemas.FollowUpOut])
+def list_follow_ups(
+    show: Literal["overdue", "upcoming", "seen"],
+    today: date = Query(description="The clinic's date; the server's clock is UTC"),
+    limit: int = Query(default=100, ge=1, le=200),
+    db: Session = Depends(get_db),
+):
+    """Follow-ups nearest to today first, or the most recently seen ones."""
+    record = models.DischargeRecord
+    stmt = (
+        select(record)
+        .options(selectinload(record.patient))
+        .where(record.deleted_at.is_(None), record.follow_up_date.is_not(None))
+        .limit(limit)
+    )
+    if show == "seen":
+        stmt = stmt.where(record.follow_up_seen_at.is_not(None)).order_by(
+            record.follow_up_seen_at.desc(), record.id.desc())
+    else:
+        stmt = stmt.where(record.follow_up_seen_at.is_(None))
+        if show == "overdue":
+            stmt = stmt.where(record.follow_up_date < today).order_by(
+                record.follow_up_date.desc(), record.id)
+        else:
+            stmt = stmt.where(record.follow_up_date >= today).order_by(
+                record.follow_up_date, record.id)
+    return [
+        schemas.FollowUpOut(
+            record_id=r.id, patient_name=r.patient.name, diagnosis=r.diagnosis,
+            status=r.status, follow_up_date=r.follow_up_date,
+            follow_up_notes=r.follow_up_notes, seen_at=r.follow_up_seen_at,
+        )
+        for r in db.scalars(stmt).all()
+    ]
+
+
 @router.get("/{record_id}", response_model=schemas.RecordOut)
 def get_record(
     record_id: int, request: Request,
@@ -204,6 +241,8 @@ def update_record(
     record = get_record_or_404(record_id, db)
     previous_status = record.status
     changed = _apply_fields(record, payload)
+    if "follow_up_date" in changed:
+        record.follow_up_seen_at = None  # a new date is a new follow-up
     _replace_treatment_items(record, payload.treatment_items)
     record.updated_by = user.id
     embeddings.refresh_record_vectors(record)
@@ -217,6 +256,30 @@ def update_record(
               entity_type="record", entity_id=record.id)
     db.commit()
     return get_record_or_404(record_id, db)
+
+
+@router.put("/{record_id}/follow-up", status_code=204)
+def mark_follow_up(
+    record_id: int, payload: schemas.FollowUpSeenIn, request: Request,
+    user: models.User = Depends(auth.current_user),
+    db: Session = Depends(get_db),
+):
+    """Mark the follow-up as seen, or pending again."""
+    record = get_record_or_404(record_id, db)
+    if record.follow_up_date is None:
+        raise HTTPException(status_code=409, detail="This record has no follow-up date")
+    if payload.seen == (record.follow_up_seen_at is not None):
+        return
+    # updated_at is kept, so the record does not jump to the top of the home list.
+    db.execute(
+        update(models.DischargeRecord)
+        .where(models.DischargeRecord.id == record_id)
+        .values(follow_up_seen_at=utcnow() if payload.seen else None,
+                updated_at=models.DischargeRecord.updated_at)
+    )
+    audit(db, "record.follow_up", request=request, user=user, entity_type="record",
+          entity_id=record.id, detail={"seen": payload.seen})
+    db.commit()
 
 
 @router.delete("/{record_id}", status_code=204)

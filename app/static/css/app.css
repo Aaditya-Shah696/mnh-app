@@ -906,13 +906,19 @@ button svg, a svg { flex: none; }
 
 /* ---------- Phones ---------- */
 
+@media (max-width: 900px) {
+  .appbar-brand { display: none; } /* no room beside the three tabs */
+}
+
 @media (max-width: 760px) {
   .wide-only { display: none; }
   .appbar { position: static; padding: 0 12px; gap: 6px; }
-  .appbar-brand { display: none; }
+  .appbar-nav { gap: 0; }
+  .appbar-nav button { padding-inline: 7px; font-size: 14px; }
   .page { padding: 16px 12px 60px; }
   .section { padding: 16px 14px; }
   .record-row { padding: 12px 14px; }
+  .card .list-divider { padding-inline: 14px; }
   /* 16px stops iPhones zooming in when a field is tapped. */
   input[type], textarea, select { font-size: 16px; }
   .list-tools, .list-tools .search-box { width: 100%; flex: 1 1 100%; }
@@ -923,6 +929,12 @@ button svg, a svg { flex: none; }
   .is-sticky .save-status { display: none; } /* messages and the leave check cover it */
   .dialog-actions { flex-wrap: wrap; }
   .toast-host { left: 12px; right: 12px; transform: none; }
+}
+
+@media (max-width: 400px) {
+  .appbar { padding: 0 8px; gap: 2px; }
+  .appbar-nav button { padding-inline: 5px; font-size: 13px; }
+  .user-chip [data-icon="caret"] { display: none; }
 }
 
 /* ---------- Lists: tools, deleted rows ---------- */
@@ -984,6 +996,18 @@ button svg, a svg { flex: none; }
 }
 
 .record-row .r-where { justify-self: start; }
+
+/* Follow-up rows: draft mark, date and the Seen button. */
+.record-row.is-follow-up { grid-template-columns: minmax(0, 1.2fr) minmax(0, 2fr) 28px 96px 84px; }
+.record-row.is-follow-up .r-actions { justify-content: flex-end; }
+.record-row.is-seen .r-name,
+.record-row.is-seen .r-dx { color: var(--text-faint); }
+.list-divider:first-child { border-top: 0; border-radius: var(--radius-surface) var(--radius-surface) 0 0; }
+@media (max-width: 700px) {
+  .record-row.is-follow-up { grid-template-columns: minmax(0, 1fr) auto; }
+  .record-row.is-follow-up .r-chip { display: none; }
+  .record-row.is-follow-up .r-actions { grid-area: 2 / 2; }
+}
 
 .list-divider {
   padding: 10px 20px 8px;

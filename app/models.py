@@ -188,6 +188,8 @@ class DischargeRecord(Base):
     advice: Mapped[str | None] = mapped_column(Text)
     follow_up_date: Mapped[date | None] = mapped_column(Date)
     follow_up_notes: Mapped[str | None] = mapped_column(String(300))
+    # When the child was marked as seen; NULL while the follow-up is pending.
+    follow_up_seen_at: Mapped[datetime | None] = mapped_column(DateTime)
     doctor_name: Mapped[str | None] = mapped_column(String(120))
 
     status: Mapped[str] = mapped_column(String(10), default="draft")  # draft | final

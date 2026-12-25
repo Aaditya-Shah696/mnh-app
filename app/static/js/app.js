@@ -29,6 +29,7 @@ for (const [name, shape] of Object.entries({
   open: '<path d="M216 104V40h-64M136 120l80-80M184 144v64H48V72h64"/>',
   swap: '<path d="M176 48l32 32-32 32M48 80h160M80 208l-32-32 32-32M208 176H48"/>',
   warning: '<path d="M128 36l104 180H24zM128 104v48M128 184v1"/>',
+  calendar: '<path d="M40 56h176v152H40zM40 104h176M88 32v40M168 32v40M96 156l24 22 42-42"/>',
   check: '<path d="M40 144l56 56L224 72"/>',
 })) {
   ICONS[name] = '<svg width="16" height="16" viewBox="0 0 256 256" fill="none" stroke="currentColor" ' +
@@ -95,7 +96,8 @@ function toast(message, isError) {
 
 function fmtDate(iso) {
   if (!iso) return "";
-  const d = new Date(iso);
+  // A bare date would be read as UTC, which is the day before in the Americas.
+  const d = new Date(iso.length === 10 ? iso + "T00:00" : iso);
   if (Number.isNaN(d.getTime())) return "";
   return d.toLocaleDateString(undefined, { day: "2-digit", month: "short", year: "numeric" });
 }
@@ -184,6 +186,7 @@ const state = {
   profilePatient: null, // patient shown on the profile view
   dirty: false,
   editSeq: 0,           // counts edits, so typing during a save stays unsaved
+  listHash: "#/",       // the page Back returns to from a record
   editorHash: "",       // address of the open form, restored if leaving is cancelled
   profileDirty: false,  // unsaved edits on the patient profile
   autoAge: "",          // the age last filled in from the date of birth
@@ -195,6 +198,7 @@ const state = {
   matchPanelCollapsed: localStorage.getItem("mnh:matchPanelCollapsed") === "1",
   audit: { shown: 0, nextBeforeId: null, params: {}, loading: false, seq: 0 },
   draft: { enabled: false, busy: false, seq: 0, result: null }, // AI course-in-hospital draft
+  followUpSeq: 0,       // guards the follow-up list the same way
   listSeq: 0,           // guards the home list against out-of-order search responses
   dxCodes: [],          // ICD-10-CM codes chosen for this record: [{code, title}]
   copiedDoses: [],      // medicines copied in from other patients: [{weight, age, rows, advice}]
@@ -409,7 +413,7 @@ function wireDialogs() {
 
 /* ---------- Routing ---------- */
 
-const VIEWS = ["view-home", "view-editor", "view-patients", "view-patient", "view-users", "view-audit"];
+const VIEWS = ["view-home", "view-editor", "view-patients", "view-patient", "view-follow-ups", "view-users", "view-audit"];
 
 function showView(id) {
   for (const view of VIEWS) $(view).classList.toggle("hidden", view !== id);
@@ -419,6 +423,7 @@ function showView(id) {
   };
   mark("nav-records", id === "view-home");
   mark("nav-patients", id === "view-patients" || id === "view-patient");
+  mark("nav-follow-ups", id === "view-follow-ups");
   mark("nav-users", id === "view-users");
   mark("nav-audit", id === "view-audit");
   window.scrollTo(0, 0);
@@ -427,11 +432,13 @@ function showView(id) {
 function route() {
   if (!state.user) return;
   const hash = location.hash.replace(/^#\/?/, "");
+  if (!hash.startsWith("record/")) state.listHash = location.hash || "#/";
   if (hash === "record/new") showEditor(null, null);
   else if (/^record\/new\/\d+$/.test(hash)) showEditor(null, Number(hash.split("/")[2]));
   else if (/^record\/\d+$/.test(hash)) showEditor(Number(hash.split("/")[1]), null);
   else if (hash === "patients") showPatients();
   else if (/^patient\/\d+$/.test(hash)) showPatientProfile(Number(hash.split("/")[1]));
+  else if (hash === "follow-ups") showFollowUps();
   else if (hash === "users" && isAdmin()) showUsers();
   else if (hash === "audit" && isAdmin()) showAudit();
   else showHome();
@@ -702,6 +709,118 @@ async function loadPatientList(query) {
       p.deleted_at ? restoreButton("Restore", () => restorePatient(p.id)) : null,
     )
   ));
+}
+
+/* ---------- Follow-ups ---------- */
+
+const FOLLOW_UP_LIMIT = 100;
+const OVERDUE_SHOWN = 5; // the rest open on request, so old ones never bury this week
+
+function localDay(offset) {
+  const d = new Date();
+  d.setDate(d.getDate() + (offset || 0));
+  const pad = (n) => String(n).padStart(2, "0");
+  return d.getFullYear() + "-" + pad(d.getMonth() + 1) + "-" + pad(d.getDate());
+}
+
+async function showFollowUps() {
+  showView("view-follow-ups");
+  await loadFollowUps();
+}
+
+async function loadFollowUps() {
+  const list = $("follow-ups-list");
+  const showSeen = $("follow-ups-show-seen").checked;
+  const today = localDay();
+  const seq = ++state.followUpSeq;
+  const fetchRows = (show) => api("/api/records/follow-ups?" +
+    new URLSearchParams({ show, today, limit: FOLLOW_UP_LIMIT }));
+  const empty = (title, hint) => list.replaceChildren(el("div", { class: "empty-state" },
+    el("div", { class: "e-title", text: title }), el("div", { text: hint })));
+  list.replaceChildren(
+    ...Array.from({ length: 4 }, () => el("div", { class: "skeleton-row" }))
+  );
+  let results;
+  try {
+    results = await Promise.all((showSeen ? ["seen"] : ["overdue", "upcoming"]).map(fetchRows));
+  } catch (err) {
+    if (seq === state.followUpSeq) empty("Could not load follow-ups", err.message);
+    return;
+  }
+  if (seq !== state.followUpSeq) return;
+  if (!results.some((rows) => rows.length)) {
+    if (showSeen) empty("Nobody marked as seen yet", "Children marked as seen are kept in this list.");
+    else empty("No follow-ups waiting", "Records with a follow-up date appear here.");
+    return;
+  }
+
+  const nodes = [];
+  const group = (title, rows, shown) => {
+    if (!rows.length) return;
+    nodes.push(el("div", { class: "list-divider", text: title }));
+    nodes.push(...rows.slice(0, shown || rows.length).map(followUpRow));
+    if (!shown || rows.length <= shown) return;
+    const rest = el("div", { class: "table-footer" }, el("button", {
+      class: "btn-ghost", type: "button",
+      onclick: () => rest.replaceWith(...rows.slice(shown).map(followUpRow)),
+    }, "Show " + (rows.length - shown) + " more overdue"));
+    nodes.push(rest);
+  };
+  if (showSeen) {
+    group("Seen", results[0]);
+  } else {
+    const [overdue, upcoming] = results;
+    const week = localDay(7);
+    group("Overdue", overdue, OVERDUE_SHOWN);
+    group("Today", upcoming.filter((f) => f.follow_up_date === today));
+    group("Next 7 days", upcoming.filter((f) => f.follow_up_date > today && f.follow_up_date <= week));
+    group("Later", upcoming.filter((f) => f.follow_up_date > week));
+  }
+  if (results.some((rows) => rows.length === FOLLOW_UP_LIMIT)) {
+    nodes.push(el("div", {
+      class: "table-footer muted",
+      text: "Showing the " + FOLLOW_UP_LIMIT + (showSeen ? " most recent." : " closest to today."),
+    }));
+  }
+  list.replaceChildren(...nodes);
+}
+
+function followUpRow(f) {
+  let seen = Boolean(f.seen_at);
+  const button = el("button", { type: "button" });
+  const row = el("div", { class: "record-row has-actions is-follow-up" },
+    el("button", {
+      class: "row-open", type: "button", "aria-label": "Open record for " + f.patient_name,
+      onclick: () => navigate("#/record/" + f.record_id),
+    }),
+    el("span", { class: "r-name", text: f.patient_name }),
+    el("span", {
+      class: "r-dx",
+      text: [f.follow_up_notes, f.diagnosis].filter(Boolean).join(" · ") || "No diagnosis recorded",
+    }),
+    el("span", { class: "r-chip" },
+      f.status === "draft" ? iconLabel("draft", "Draft", "is-draft") : null),
+    el("span", { class: "r-date", text: fmtDate(f.follow_up_date) }),
+    el("span", { class: "r-actions" }, button));
+
+  const paint = () => {
+    row.classList.toggle("is-seen", seen);
+    button.className = seen ? "btn-ghost" : "btn-secondary";
+    button.replaceChildren(...(seen ? ["Undo"] : [iconEl("check"), "Seen"]));
+    button.setAttribute("aria-label",
+      seen ? "Undo seen for " + f.patient_name : "Mark " + f.patient_name + " as seen");
+  };
+  button.addEventListener("click", () => withBusy(button, async () => {
+    try {
+      await api("/api/records/" + f.record_id + "/follow-up", { method: "PUT", json: { seen: !seen } });
+      seen = !seen;
+      paint();
+    } catch (err) {
+      toast("Could not update the follow-up: " + err.message, true);
+    }
+  }));
+  paint();
+  return row;
 }
 
 async function fetchPossiblyDeleted(path) {
@@ -1936,9 +2055,11 @@ function startApp() {
   $("btn-new-record").addEventListener("click", () => navigate("#/record/new"));
   $("nav-records").addEventListener("click", () => navigate("#/"));
   $("nav-patients").addEventListener("click", () => navigate("#/patients"));
+  $("nav-follow-ups").addEventListener("click", () => navigate("#/follow-ups"));
+  $("follow-ups-show-seen").addEventListener("change", loadFollowUps);
   $("nav-users").addEventListener("click", () => navigate("#/users"));
   $("nav-audit").addEventListener("click", () => navigate("#/audit"));
-  $("btn-back").addEventListener("click", () => navigate("#/"));
+  $("btn-back").addEventListener("click", () => navigate(state.listHash));
   $("user-menu").addEventListener("click", (e) => {
     if (e.target.closest(".menu button")) $("user-menu").open = false;
   });

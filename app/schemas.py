@@ -320,6 +320,21 @@ class RecordSummary(BaseModel):
     updated_at: datetime
 
 
+class FollowUpOut(BaseModel):
+    """One row of the follow-up list."""
+    record_id: int
+    patient_name: str
+    diagnosis: str | None
+    status: str
+    follow_up_date: date
+    follow_up_notes: str | None
+    seen_at: datetime | None
+
+
+class FollowUpSeenIn(BaseModel):
+    seen: bool
+
+
 class RecordOut(RecordFields):
     model_config = ConfigDict(from_attributes=True)
 

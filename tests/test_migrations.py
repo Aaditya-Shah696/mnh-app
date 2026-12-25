@@ -33,6 +33,10 @@ def test_upgrade_matches_models_and_downgrade_round_trips(tmp_path):
 
         _alembic(tmp_path, "downgrade", "-1")
         columns = {c["name"] for c in inspect(engine).get_columns("discharge_records")}
+        assert "follow_up_seen_at" not in columns and "diagnosis_codes" in columns
+
+        _alembic(tmp_path, "downgrade", "-1")
+        columns = {c["name"] for c in inspect(engine).get_columns("discharge_records")}
         assert "diagnosis_codes" not in columns
         assert "record_vectors" in inspect(engine).get_table_names()
 

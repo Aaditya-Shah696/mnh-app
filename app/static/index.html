@@ -44,10 +44,11 @@
   <nav class="appbar-nav" aria-label="Main">
     <button class="btn-ghost" id="nav-records" type="button"><span data-icon="records" class="wide-only"></span>Records</button>
     <button class="btn-ghost" id="nav-patients" type="button"><span data-icon="users" class="wide-only"></span>Patients</button>
+    <button class="btn-ghost" id="nav-follow-ups" type="button"><span data-icon="calendar" class="wide-only"></span>Follow-ups</button>
   </nav>
   <div class="appbar-spacer"></div>
-  <button class="btn-primary" id="btn-new-record" type="button">
-    <span data-icon="plus"></span><span>New<span class="wide-only"> discharge</span></span>
+  <button class="btn-primary" id="btn-new-record" type="button" aria-label="New discharge">
+    <span data-icon="plus"></span><span class="wide-only">New discharge</span>
   </button>
   <details class="user-menu" id="user-menu">
     <summary class="user-chip" aria-label="Account menu">
@@ -117,6 +118,18 @@
       <label class="admin-only hidden" id="patients-deleted-wrap">
         <input type="checkbox" id="patients-show-deleted">Show deleted patients
       </label>
+    </div>
+  </section>
+
+  <!-- ============ Follow-ups ============ -->
+  <section id="view-follow-ups" class="hidden">
+    <div class="list-header">
+      <h1>Follow-ups</h1>
+    </div>
+    <div class="card" id="follow-ups-list" aria-live="polite"></div>
+    <div class="list-footer">
+      <span></span>
+      <label><input type="checkbox" id="follow-ups-show-seen">Show seen</label>
     </div>
   </section>
 

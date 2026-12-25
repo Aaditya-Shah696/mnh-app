@@ -35,6 +35,9 @@ hosted on a small VPS for the whole clinic (see Deployment).
   records related by meaning with no word in common. A section filter
   narrows it to diagnosis, examination, investigations, course or medicines.
   See [Search and the vector store](#search-and-the-vector-store).
+- Follow-up list: every record with a follow-up date, grouped into overdue,
+  today, the next 7 days and later. "Seen" takes a child off the list and can
+  be undone; giving the record a new follow-up date puts it back.
 - Duplicate-entry warning: saving a new discharge for a patient who already
   has one admitted the same day, or a near-identical one within a week,
   asks before creating a second record.
