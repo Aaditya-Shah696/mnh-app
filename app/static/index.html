@@ -42,26 +42,27 @@
     <span class="clinic-sub" id="clinic-sub"></span>
   </div>
   <nav class="appbar-nav" aria-label="Main">
-    <button class="btn-ghost" id="nav-records" type="button">Records</button>
-    <button class="btn-ghost" id="nav-patients" type="button">Patients</button>
-    <button class="btn-ghost admin-only hidden" id="nav-users" type="button">Users</button>
-    <button class="btn-ghost admin-only hidden" id="nav-audit" type="button">Audit</button>
+    <button class="btn-ghost" id="nav-records" type="button"><span data-icon="records" class="wide-only"></span>Records</button>
+    <button class="btn-ghost" id="nav-patients" type="button"><span data-icon="users" class="wide-only"></span>Patients</button>
   </nav>
   <div class="appbar-spacer"></div>
   <button class="btn-primary" id="btn-new-record" type="button">
-    <span data-icon="plus"></span>New discharge
+    <span data-icon="plus"></span><span>New<span class="wide-only"> discharge</span></span>
   </button>
-  <div class="user-menu">
-    <button class="btn-ghost user-chip" id="btn-account" type="button"
-            title="Account: change password">
+  <details class="user-menu" id="user-menu">
+    <summary class="user-chip" aria-label="Account menu">
       <span data-icon="user"></span>
-      <span id="user-name">…</span>
-      <span class="chip chip-role" id="user-role"></span>
-    </button>
-    <button class="btn-ghost" id="btn-logout" type="button" title="Sign out">
-      <span data-icon="sign-out"></span><span class="logout-label">Log out</span>
-    </button>
-  </div>
+      <span id="user-name" class="wide-only">…</span>
+      <span data-icon="caret"></span>
+    </summary>
+    <div class="menu">
+      <div class="menu-head"><span id="menu-name"></span><span class="chip chip-role" id="user-role"></span></div>
+      <button class="btn-ghost admin-only hidden" id="nav-users" type="button"><span data-icon="users"></span>Users</button>
+      <button class="btn-ghost admin-only hidden" id="nav-audit" type="button"><span data-icon="clock"></span>Audit log</button>
+      <button class="btn-ghost" id="btn-account" type="button"><span data-icon="key"></span>Change password</button>
+      <button class="btn-ghost" id="btn-logout" type="button"><span data-icon="sign-out"></span>Log out</button>
+    </div>
+  </details>
 </header>
 
 <main class="page hidden" id="page">
@@ -71,10 +72,10 @@
     <div class="list-header">
       <h1>Discharge records</h1>
       <div class="list-tools">
-        <label class="check-pill admin-only hidden" id="home-deleted-wrap">
-          <input type="checkbox" id="home-show-deleted">Show deleted
+        <label class="check-pill" id="home-drafts-wrap">
+          <input type="checkbox" id="home-drafts"><span data-icon="draft"></span>Drafts only
         </label>
-        <select id="home-search-section" class="search-section" aria-label="Search in">
+        <select id="home-search-section" class="search-section hidden" aria-label="Search in">
           <option value="any">All fields</option>
           <option value="diagnosis">Diagnosis &amp; history</option>
           <option value="examination">Examination</option>
@@ -90,7 +91,12 @@
       </div>
     </div>
     <div class="card" id="home-list" aria-live="polite"></div>
-    <p class="muted" id="backup-status" style="font-size:13px; margin-top:10px"></p>
+    <div class="list-footer">
+      <span class="muted" id="backup-status"></span>
+      <label class="admin-only hidden" id="home-deleted-wrap">
+        <input type="checkbox" id="home-show-deleted">Show deleted records
+      </label>
+    </div>
   </section>
 
   <!-- ============ Patients list ============ -->
@@ -98,9 +104,6 @@
     <div class="list-header">
       <h1>Patients</h1>
       <div class="list-tools">
-        <label class="check-pill admin-only hidden" id="patients-deleted-wrap">
-          <input type="checkbox" id="patients-show-deleted">Show deleted
-        </label>
         <div class="search-box">
           <span class="search-icon" data-icon="search"></span>
           <input type="search" id="patients-search" placeholder="Search patient name"
@@ -109,75 +112,93 @@
       </div>
     </div>
     <div class="card" id="patients-list" aria-live="polite"></div>
+    <div class="list-footer">
+      <span></span>
+      <label class="admin-only hidden" id="patients-deleted-wrap">
+        <input type="checkbox" id="patients-show-deleted">Show deleted patients
+      </label>
+    </div>
   </section>
 
   <!-- ============ Patient profile ============ -->
   <section id="view-patient" class="hidden">
     <div class="editor-toolbar">
-      <button class="btn-ghost" id="btn-patient-back" type="button">
-        <span data-icon="arrow-left"></span>Patients
+      <button class="btn-ghost" id="btn-patient-back" type="button" aria-label="Back to patients">
+        <span data-icon="arrow-left"></span><span class="wide-only">Patients</span>
       </button>
       <h1 id="patient-title">Patient</h1>
-      <button class="btn-danger-ghost hidden" id="btn-delete-patient" type="button">
-        <span data-icon="trash"></span>Delete patient
-      </button>
       <button class="btn-secondary hidden" id="btn-restore-patient" type="button">Restore patient</button>
       <button class="btn-primary" id="btn-new-for-patient" type="button">
-        <span data-icon="plus"></span>New discharge for this patient
+        <span data-icon="plus"></span><span>New discharge<span class="wide-only"> for this patient</span></span>
       </button>
     </div>
     <div class="banner banner-warn hidden" id="patient-deleted-banner"></div>
     <div class="card">
       <div class="section">
-        <h2 class="section-title">Details</h2>
-        <div class="profile-meta" id="patient-demographics"></div>
+        <h2 class="section-title">Visits</h2>
+        <div id="patient-visits" aria-live="polite"></div>
       </div>
-      <div class="section">
-        <h2 class="section-title">Medical background</h2>
-        <p class="section-hint">Carried into every new discharge for this patient.</p>
+      <div class="section" id="patient-form">
+        <h2 class="section-title">Details</h2>
         <div class="field-grid">
           <div class="field col-6">
+            <label for="pp-name">Full name</label>
+            <input type="text" id="pp-name" maxlength="200" autocomplete="off">
+          </div>
+          <div class="field col-2">
+            <label for="pp-sex">Sex</label>
+            <select id="pp-sex">
+              <option value=""></option>
+              <option value="F">Female</option>
+              <option value="M">Male</option>
+              <option value="Other">Other</option>
+            </select>
+          </div>
+          <div class="field col-4">
+            <label for="pp-dob">Date of birth</label>
+            <input type="date" id="pp-dob">
+          </div>
+          <div class="field col-6">
             <label for="pp-chronic_conditions">Chronic conditions</label>
-            <textarea id="pp-chronic_conditions" rows="3"
+            <textarea id="pp-chronic_conditions" rows="2"
                       placeholder="e.g. Diabetes, hypertension"></textarea>
           </div>
           <div class="field col-6">
             <label for="pp-past_history">Past medical history</label>
-            <textarea id="pp-past_history" rows="3"
+            <textarea id="pp-past_history" rows="2"
                       placeholder="e.g. Surgeries, old TB"></textarea>
           </div>
         </div>
-        <div style="display:flex; align-items:center; gap:10px; margin-top:12px">
-          <button type="button" class="btn-secondary" id="btn-save-patient">Save profile</button>
+        <div class="form-actions">
+          <button type="button" class="btn-secondary" id="btn-save-patient">Save details</button>
           <span class="save-status" id="patient-save-status" aria-live="polite"></span>
+          <button class="btn-danger-ghost push-right hidden" id="btn-delete-patient" type="button">
+            <span data-icon="trash"></span>Delete patient
+          </button>
         </div>
-      </div>
-      <div class="section">
-        <h2 class="section-title">Visits</h2>
-        <div id="patient-visits" aria-live="polite"></div>
       </div>
     </div>
   </section>
 
   <!-- ============ Editor ============ -->
   <section id="view-editor" class="hidden">
-    <div class="editor-toolbar">
-      <button class="btn-ghost" id="btn-back" type="button">
-        <span data-icon="arrow-left"></span>Back
+    <div class="editor-toolbar is-sticky">
+      <button class="btn-ghost" id="btn-back" type="button" aria-label="Back">
+        <span data-icon="arrow-left"></span><span class="wide-only">Back</span>
       </button>
       <h1 id="editor-title">New discharge</h1>
       <span class="save-status" id="save-status" aria-live="polite"></span>
-      <span id="editor-status-chip"></span>
-      <button class="btn-danger-ghost hidden" id="btn-delete-record" type="button">
-        <span data-icon="trash"></span>Delete
-      </button>
       <button class="btn-secondary hidden" id="btn-restore-record" type="button">Restore record</button>
-      <button class="btn-ghost" id="btn-toggle-match" type="button">Hide similar cases</button>
-      <button class="btn-secondary" id="btn-export-pdf" type="button" disabled
-              title="Save the record first">
-        <span data-icon="file-pdf"></span>Print PDF
+      <button class="btn-ghost hidden" id="btn-toggle-match" type="button">Show similar cases</button>
+      <select id="f-status" class="status-select" aria-label="Record status"
+              title="Drafts print with a DRAFT watermark">
+        <option value="draft">Draft</option>
+        <option value="final">Final</option>
+      </select>
+      <button class="btn-secondary" id="btn-export-pdf" type="button">
+        <span data-icon="print"></span>Print
       </button>
-      <button class="btn-primary" id="btn-save" type="button">Save record</button>
+      <button class="btn-primary" id="btn-save" type="button" title="Ctrl+S"><span data-icon="save"></span>Save</button>
     </div>
     <div class="banner banner-warn hidden" id="record-deleted-banner"></div>
 
@@ -193,7 +214,7 @@
               <div class="pl-name" id="pl-name"></div>
               <div class="pl-meta" id="pl-meta"></div>
             </div>
-            <button type="button" class="btn-ghost" id="btn-change-patient">Change</button>
+            <button type="button" class="btn-ghost" id="btn-change-patient" title="Change patient" aria-label="Change patient"><span data-icon="swap"></span></button>
           </div>
 
           <div id="patient-editor">
@@ -255,12 +276,40 @@
               <input type="text" id="f-height" placeholder="e.g. 118 cm">
             </div>
             <div class="field col-6">
-              <label for="f-admission_date">Admitted on</label>
+              <div class="label-row"><label for="f-admission_date">Admitted on</label></div>
               <input type="datetime-local" id="f-admission_date">
             </div>
             <div class="field col-6">
-              <label for="f-discharge_date">Discharged on</label>
+              <div class="label-row">
+                <label for="f-discharge_date">Discharged on</label>
+                <button type="button" class="btn-ghost btn-compact" id="btn-discharge-now" title="Fill in the current date and time"><span data-icon="clock"></span>Now</button>
+              </div>
               <input type="datetime-local" id="f-discharge_date">
+            </div>
+          </div>
+        </div>
+
+        <!-- Diagnosis -->
+        <div class="section">
+          <h2 class="section-title">Diagnosis and history</h2>
+          <div class="field-grid">
+            <div class="field col-12">
+              <label for="f-diagnosis">Diagnosis</label>
+              <textarea id="f-diagnosis" rows="2"></textarea>
+              <div class="dx-codes">
+                <div class="dx-codes-head">
+                  <span class="dx-codes-label">ICD-10-CM codes</span>
+                  <input type="search" id="dx-code-search" class="dx-code-search"
+                         placeholder="Search codes, or type one (e.g. J18.9)"
+                         aria-label="Search ICD-10-CM codes">
+                </div>
+                <div class="dx-chips" id="dx-chips"></div>
+                <div class="dx-suggest" id="dx-suggest" aria-live="polite"></div>
+              </div>
+            </div>
+            <div class="field col-12">
+              <label for="f-history">History</label>
+              <textarea id="f-history" rows="2"></textarea>
             </div>
           </div>
         </div>
@@ -291,7 +340,7 @@
             </div>
           </div>
 
-          <div class="divider-label">Others</div>
+          <div class="divider-label">Signs (tick if present)</div>
           <div class="check-row">
             <label class="check-pill"><input type="checkbox" id="f-pallor">Pallor</label>
             <label class="check-pill"><input type="checkbox" id="f-icterus">Icterus</label>
@@ -330,28 +379,10 @@
           </div>
         </div>
 
-        <!-- Clinical -->
+        <!-- Investigations and course -->
         <div class="section">
-          <h2 class="section-title">Clinical notes</h2>
+          <h2 class="section-title">Investigations and course</h2>
           <div class="field-grid">
-            <div class="field col-12">
-              <label for="f-diagnosis">Diagnosis</label>
-              <textarea id="f-diagnosis" rows="2"></textarea>
-              <div class="dx-codes">
-                <div class="dx-codes-head">
-                  <span class="dx-codes-label">ICD-10-CM codes</span>
-                  <input type="search" id="dx-code-search" class="dx-code-search"
-                         placeholder="Search codes, or type one (e.g. J18.9)"
-                         aria-label="Search ICD-10-CM codes">
-                </div>
-                <div class="dx-chips" id="dx-chips"></div>
-                <div class="dx-suggest" id="dx-suggest" aria-live="polite"></div>
-              </div>
-            </div>
-            <div class="field col-12">
-              <label for="f-history">History</label>
-              <textarea id="f-history" rows="2"></textarea>
-            </div>
             <div class="field col-12">
               <label for="f-investigations">Investigations</label>
               <textarea id="f-investigations" rows="2"></textarea>
@@ -397,15 +428,19 @@
 
         <!-- Discharge -->
         <div class="section">
-          <h2 class="section-title">Medicines on discharge</h2>
+          <h2 class="section-title" id="discharge-title">Medicines on discharge</h2>
           <div id="dose-check" role="alert"></div>
           <div class="tx-table" id="tx-discharge"></div>
           <button type="button" class="btn-secondary" id="btn-add-discharge"
                   style="margin-top:10px">
             <span data-icon="plus"></span>Add medicine
           </button>
+        </div>
 
-          <div class="field-grid" style="margin-top:14px">
+        <!-- Advice and follow-up -->
+        <div class="section">
+          <h2 class="section-title">Advice and follow-up</h2>
+          <div class="field-grid">
             <div class="field col-12">
               <label for="f-advice">Advice</label>
               <textarea id="f-advice" rows="2"></textarea>
@@ -414,21 +449,19 @@
               <label for="f-follow_up_date">Follow-up date</label>
               <input type="date" id="f-follow_up_date">
             </div>
-            <div class="field col-4">
+            <div class="field col-5">
               <label for="f-follow_up_notes">Follow-up notes</label>
               <input type="text" id="f-follow_up_notes">
             </div>
-            <div class="field col-3">
+            <div class="field col-4">
               <label for="f-doctor_name">Doctor</label>
               <input type="text" id="f-doctor_name">
             </div>
-            <div class="field col-2">
-              <label for="f-status">Record status</label>
-              <select id="f-status">
-                <option value="draft">Draft</option>
-                <option value="final">Final</option>
-              </select>
-            </div>
+          </div>
+          <div class="form-actions">
+            <button class="btn-danger-ghost push-right hidden" id="btn-delete-record" type="button">
+              <span data-icon="trash"></span>Delete record
+            </button>
           </div>
         </div>
 
@@ -438,7 +471,8 @@
       <aside class="match-panel-wrap hidden" id="match-panel-wrap">
         <div class="card match-panel">
           <div class="section">
-            <h2 class="match-title">Similar past cases</h2>
+            <h2 class="match-title">Similar past cases
+              <button class="btn-ghost btn-compact" id="btn-hide-match" type="button" title="Hide similar cases" aria-label="Hide similar cases"><span data-icon="close"></span></button></h2>
             <p class="match-sub">Closest earlier discharges, matched on diagnosis,
               history and treatment.</p>
             <div id="match-list" aria-live="polite"></div>
@@ -596,6 +630,7 @@
     <p class="muted" id="confirm-message"></p>
     <div class="dialog-actions">
       <button type="button" class="btn-ghost" data-close>Cancel</button>
+      <button type="button" class="btn-secondary hidden" id="confirm-alt"></button>
       <button type="submit" class="btn-primary" id="confirm-ok">Confirm</button>
     </div>
   </form>

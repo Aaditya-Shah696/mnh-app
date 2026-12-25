@@ -15,10 +15,13 @@ hosted on a small VPS for the whole clinic (see Deployment).
 - Full discharge card form: patient details, admission (ward is a fixed
   choice; weight and height), examination findings (vitals, six yes/no
   signs, per-system notes), diagnosis, history, course, treatment lines,
-  discharge medicines, advice, follow-up, investigations.
-- Patient registry with name search, plus per-patient profiles: chronic
-  conditions and past medical history live on the profile and prefill
-  every new discharge. Each profile lists all past visits.
+  discharge medicines, advice, follow-up, investigations. The form follows
+  the order of the printed card. Age at admission fills in from the date of
+  birth unless one is typed, and Enter moves along a medicine line and then
+  starts the next.
+- Patient registry with name search, plus per-patient profiles listing all
+  past visits. Name, sex, date of birth, chronic conditions and past medical
+  history can be edited there.
 - Similar past cases panel: as you type, past records are ranked by
   semantic similarity of diagnosis + history + treatment. "Copy medicines"
   pulls a past record's discharge medicines (and advice, if empty) into
@@ -47,7 +50,9 @@ hosted on a small VPS for the whole clinic (see Deployment).
   with restore. See Security.
 - Automatic daily encrypted backups (AES-256 zip) of the database and
   clinic config, retention of the newest 30.
-- Draft / Final workflow, Ctrl+S to save, unsaved-changes warning.
+- Draft / Final workflow, with a "Drafts only" filter on the record list.
+  Print saves first, and offers to mark a draft final. Ctrl+S saves, and
+  leaving a page with unsaved changes offers to save them.
 - Optional AI drafting of "Course in hospital" (off by default): retrieves
   similar finalised past cases, strips identifiers, and asks Claude for a
   draft built only from the current record's facts, for the doctor to

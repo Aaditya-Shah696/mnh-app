@@ -112,3 +112,16 @@ def test_embedding_stored_on_save(client, patient):
     finally:
         db.close()
     client.delete(f"/api/records/{rid}")
+
+
+def test_list_filter_by_status(client, patient):
+    ids = {
+        status: client.post("/api/records", json=make_record_payload(patient["id"], status=status)).json()["id"]
+        for status in ("draft", "final")
+    }
+    listed = client.get("/api/records", params={"status": "draft", "limit": 200}).json()
+    assert ids["draft"] in [r["id"] for r in listed]
+    assert {r["status"] for r in listed} == {"draft"}
+    assert client.get("/api/records", params={"status": "other"}).status_code == 422
+    for record_id in ids.values():
+        client.delete(f"/api/records/{record_id}")

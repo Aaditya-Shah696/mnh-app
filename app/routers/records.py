@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import re
+from typing import Literal
 
 from fastapi import APIRouter, Depends, HTTPException, Query, Request
 from fastapi.responses import Response
@@ -151,6 +152,7 @@ def list_records(
     q: str | None = Query(default=None, description="Filter by patient name"),
     limit: int = Query(default=30, ge=1, le=200),
     deleted: bool = Query(default=False, description="Admin only: list deleted records"),
+    status: Literal["draft", "final"] | None = Query(default=None),
     user: models.User = Depends(auth.current_user),
     db: Session = Depends(get_db),
 ):
@@ -167,6 +169,8 @@ def list_records(
         .order_by(models.DischargeRecord.updated_at.desc())
         .limit(limit)
     )
+    if status:
+        stmt = stmt.where(models.DischargeRecord.status == status)
     if q:
         like = contains_pattern(q.strip())
         stmt = stmt.join(models.DischargeRecord.patient).where(

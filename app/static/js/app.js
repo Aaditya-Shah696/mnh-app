@@ -5,16 +5,35 @@
 /* ---------- Icons (vendored from Phosphor Icons, MIT license) ---------- */
 
 const ICONS = {
+  caret: '<svg width="12" height="12" viewBox="0 0 256 256" fill="none" stroke="currentColor" stroke-width="24" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M48 96l80 80 80-80"/></svg>',
   plus: '<svg width="16" height="16" viewBox="0 0 256 256" fill="currentColor" aria-hidden="true"><path d="M224 128a8 8 0 0 1-8 8h-80v80a8 8 0 0 1-16 0v-80H40a8 8 0 0 1 0-16h80V40a8 8 0 0 1 16 0v80h80a8 8 0 0 1 8 8Z"/></svg>',
   search: '<svg width="16" height="16" viewBox="0 0 256 256" fill="currentColor" aria-hidden="true"><path d="M229.66 218.34l-50.07-50.06a88.11 88.11 0 1 0-11.31 11.31l50.06 50.07a8 8 0 0 0 11.32-11.32ZM40 112a72 72 0 1 1 72 72a72.08 72.08 0 0 1-72-72Z"/></svg>',
   "arrow-left": '<svg width="16" height="16" viewBox="0 0 256 256" fill="currentColor" aria-hidden="true"><path d="M224 128a8 8 0 0 1-8 8H59.31l58.35 58.34a8 8 0 0 1-11.32 11.32l-72-72a8 8 0 0 1 0-11.32l72-72a8 8 0 0 1 11.32 11.32L59.31 120H216a8 8 0 0 1 8 8Z"/></svg>',
-  "file-pdf": '<svg width="16" height="16" viewBox="0 0 256 256" fill="currentColor" aria-hidden="true"><path d="M224 152a8 8 0 0 1-8 8h-24v16h16a8 8 0 0 1 0 16h-16v16a8 8 0 0 1-16 0v-56a8 8 0 0 1 8-8h32a8 8 0 0 1 8 8ZM92 172a28 28 0 0 1-28 28h-8v8a8 8 0 0 1-16 0v-56a8 8 0 0 1 8-8h16a28 28 0 0 1 28 28Zm-16 0a12 12 0 0 0-12-12h-8v24h8a12 12 0 0 0 12-12Zm88 8a36 36 0 0 1-36 36h-16a8 8 0 0 1-8-8v-56a8 8 0 0 1 8-8h16a36 36 0 0 1 36 36Zm-16 0a20 20 0 0 0-20-20h-8v40h8a20 20 0 0 0 20-20ZM40 112V40a16 16 0 0 1 16-16h96a8 8 0 0 1 5.66 2.34l56 56A8 8 0 0 1 216 88v24a8 8 0 0 1-16 0V96h-48a8 8 0 0 1-8-8V40H56v72a8 8 0 0 1-16 0ZM160 80h28.69L160 51.31Z"/></svg>',
   trash: '<svg width="15" height="15" viewBox="0 0 256 256" fill="currentColor" aria-hidden="true"><path d="M216 48h-40v-8a24 24 0 0 0-24-24h-48a24 24 0 0 0-24 24v8H40a8 8 0 0 0 0 16h8v144a16 16 0 0 0 16 16h128a16 16 0 0 0 16-16V64h8a8 8 0 0 0 0-16ZM96 40a8 8 0 0 1 8-8h48a8 8 0 0 1 8 8v8H96Zm96 168H64V64h128Zm-80-104v64a8 8 0 0 1-16 0v-64a8 8 0 0 1 16 0Zm48 0v64a8 8 0 0 1-16 0v-64a8 8 0 0 1 16 0Z"/></svg>',
   sparkle: '<svg width="15" height="15" viewBox="0 0 256 256" fill="currentColor" aria-hidden="true"><path d="M197.58 129.06l-51.61-19l-19-51.65a15.92 15.92 0 0 0-29.88 0L78.07 110l-51.65 19a15.92 15.92 0 0 0 0 29.88L78 178l19 51.62a15.92 15.92 0 0 0 29.88 0L146 178l51.65-19a15.92 15.92 0 0 0 0-29.88ZM140.39 163a15.87 15.87 0 0 0-9.43 9.43l-19 51.46L93 172.39a15.87 15.87 0 0 0-9.39-9.39l-51.46-19l51.46-19a15.87 15.87 0 0 0 9.39-9.39l19-51.46l19 51.46a15.87 15.87 0 0 0 9.39 9.39l51.46 19ZM144 40a8 8 0 0 1 8-8h16V16a8 8 0 0 1 16 0v16h16a8 8 0 0 1 0 16h-16v16a8 8 0 0 1-16 0V48h-16a8 8 0 0 1-8-8Zm104 48a8 8 0 0 1-8 8h-8v8a8 8 0 0 1-16 0v-8h-8a8 8 0 0 1 0-16h8v-8a8 8 0 0 1 16 0v8h8a8 8 0 0 1 8 8Z"/></svg>',
   copy: '<svg width="15" height="15" viewBox="0 0 256 256" fill="currentColor" aria-hidden="true"><path d="M216 32H88a8 8 0 0 0-8 8v40H40a8 8 0 0 0-8 8v128a8 8 0 0 0 8 8h128a8 8 0 0 0 8-8v-40h40a8 8 0 0 0 8-8V40a8 8 0 0 0-8-8Zm-56 176H48V96h112Zm48-48h-32V88a8 8 0 0 0-8-8H96V48h112Z"/></svg>',
   user: '<svg width="16" height="16" viewBox="0 0 256 256" fill="currentColor" aria-hidden="true"><path d="M230.92 212c-15.23-26.33-38.7-45.21-66.09-54.16a72 72 0 1 0-73.66 0c-27.39 8.94-50.86 27.82-66.09 54.16a8 8 0 1 0 13.85 8c18.84-32.56 52.14-52 89.07-52s70.23 19.44 89.07 52a8 8 0 1 0 13.85-8ZM72 96a56 56 0 1 1 56 56a56.06 56.06 0 0 1-56-56Z"/></svg>',
   "sign-out": '<svg width="16" height="16" viewBox="0 0 256 256" fill="currentColor" aria-hidden="true"><path d="M112 216a8 8 0 0 1-8 8H48a16 16 0 0 1-16-16V48a16 16 0 0 1 16-16h56a8 8 0 0 1 0 16H48v160h56a8 8 0 0 1 8 8Zm109.66-93.66l-40-40a8 8 0 0 0-11.32 11.32L196.69 120H104a8 8 0 0 0 0 16h92.69l-26.35 26.34a8 8 0 0 0 11.32 11.32l40-40a8 8 0 0 0 0-11.32Z"/></svg>',
 };
+
+// Line icons drawn on the same 256 grid.
+for (const [name, shape] of Object.entries({
+  draft: '<path d="M92 216H40v-52L168 36l52 52zM136 68l52 52"/>',
+  records: '<path d="M88 64h128M88 128h128M88 192h128M44 64h1M44 128h1M44 192h1"/>',
+  users: '<circle cx="96" cy="100" r="44"/><path d="M24 204c14-34 40-52 72-52s58 18 72 52M164 58a44 44 0 0 1 0 84M196 158c17 8 29 24 36 46"/>',
+  clock: '<circle cx="128" cy="128" r="96"/><path d="M128 72v56h48"/>',
+  key: '<circle cx="168" cy="88" r="48"/><path d="M134 122l-90 90M72 184l28 28"/>',
+  print: '<path d="M64 80V40h128v40M64 176H32V80h192v96h-32M64 144h128v72H64z"/>',
+  save: '<path d="M40 40h132l44 44v132H40zM80 216v-68h96v68M88 40v40h64"/>',
+  close: '<path d="M200 56L56 200M200 200L56 56"/>',
+  open: '<path d="M216 104V40h-64M136 120l80-80M184 144v64H48V72h64"/>',
+  swap: '<path d="M176 48l32 32-32 32M48 80h160M80 208l-32-32 32-32M208 176H48"/>',
+  warning: '<path d="M128 36l104 180H24zM128 104v48M128 184v1"/>',
+  check: '<path d="M40 144l56 56L224 72"/>',
+})) {
+  ICONS[name] = '<svg width="16" height="16" viewBox="0 0 256 256" fill="none" stroke="currentColor" ' +
+    'stroke-width="18" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' + shape + "</svg>";
+}
 
 function renderIcons(root) {
   (root || document).querySelectorAll("[data-icon]").forEach((span) => {
@@ -46,6 +65,16 @@ function iconEl(name) {
   const span = el("span");
   span.innerHTML = ICONS[name] || "";
   span.style.lineHeight = "0";
+  return span;
+}
+
+// An icon standing in for a word: the word shows on hover and is read aloud.
+function iconLabel(name, label, className) {
+  const span = iconEl(name);
+  span.className = "icon-label " + (className || "");
+  span.title = label;
+  span.setAttribute("role", "img");
+  span.setAttribute("aria-label", label);
   return span;
 }
 
@@ -154,6 +183,11 @@ const state = {
   patient: null,        // locked patient object, null = creating a new patient
   profilePatient: null, // patient shown on the profile view
   dirty: false,
+  editSeq: 0,           // counts edits, so typing during a save stays unsaved
+  editorHash: "",       // address of the open form, restored if leaving is cancelled
+  profileDirty: false,  // unsaved edits on the patient profile
+  autoAge: "",          // the age last filled in from the date of birth
+  listLimit: 30,        // records shown on the home list
   saving: false,
   matchAvailable: true, // set false when /api/match reports the model is down
   lastMatchKey: "",
@@ -191,6 +225,7 @@ function setUser(user) {
   const admin = isAdmin();
   if (user) {
     $("user-name").textContent = user.display_name;
+    $("menu-name").textContent = user.display_name;
     $("user-role").textContent = user.role === "admin" ? "Admin" : "Staff";
     $("user-role").classList.toggle("is-admin", admin);
   }
@@ -277,18 +312,16 @@ async function submitLogin(event) {
   if (!state.booted) {
     startApp();
   } else if (resuming) {
-    const editing = !$("view-editor").classList.contains("hidden");
-    if (editing && state.dirty) toast("Signed in again. Press Save to keep your changes.");
+    if (unsavedView()) toast("Signed in again. Press Save to keep your changes.");
     else route();
   }
 }
 
 async function logout() {
-  const editing = !$("view-editor").classList.contains("hidden");
-  if (editing && state.dirty) {
+  if (unsavedView()) {
     const ok = await confirmDialog(
       "Discard unsaved changes?",
-      "This discharge form has changes that are not saved. Signing out now throws them away.",
+      "This page has changes that are not saved. Signing out now throws them away.",
       "Sign out anyway", true,
     );
     if (!ok) return;
@@ -297,6 +330,7 @@ async function logout() {
     try { await api("/api/auth/logout", { method: "POST" }); } catch (_) { }
     state.user = null;
     state.dirty = false;
+    state.profileDirty = false;
     location.replace("/");
   });
 }
@@ -333,12 +367,15 @@ function openDialog(id, onOpen) {
 
 let confirmResolver = null;
 
-function confirmDialog(title, message, okLabel, danger) {
+// Resolves true (OK), false (cancelled) or "alt" (the optional third button).
+function confirmDialog(title, message, okLabel, danger, altLabel) {
   $("confirm-title").textContent = title;
   $("confirm-message").textContent = message;
   const ok = $("confirm-ok");
   ok.textContent = okLabel || "Confirm";
   ok.className = danger ? "btn-danger" : "btn-primary";
+  $("confirm-alt").textContent = altLabel || "";
+  $("confirm-alt").classList.toggle("hidden", !altLabel);
   return new Promise((resolve) => {
     confirmResolver = resolve;
     $("dlg-confirm").showModal();
@@ -356,6 +393,12 @@ function wireDialogs() {
     $("dlg-confirm").close();
     if (confirmResolver) { confirmResolver(true); confirmResolver = null; }
   });
+  $("confirm-alt").addEventListener("click", () => {
+    const resolve = confirmResolver;
+    confirmResolver = null;
+    $("dlg-confirm").close();
+    if (resolve) resolve("alt");
+  });
   $("dlg-confirm").addEventListener("close", () => {
     if (confirmResolver) { confirmResolver(false); confirmResolver = null; }
   });
@@ -370,6 +413,15 @@ const VIEWS = ["view-home", "view-editor", "view-patients", "view-patient", "vie
 
 function showView(id) {
   for (const view of VIEWS) $(view).classList.toggle("hidden", view !== id);
+  const mark = (nav, on) => {
+    if (on) $(nav).setAttribute("aria-current", "page");
+    else $(nav).removeAttribute("aria-current");
+  };
+  mark("nav-records", id === "view-home");
+  mark("nav-patients", id === "view-patients" || id === "view-patient");
+  mark("nav-users", id === "view-users");
+  mark("nav-audit", id === "view-audit");
+  window.scrollTo(0, 0);
 }
 
 function route() {
@@ -385,9 +437,50 @@ function route() {
   else showHome();
 }
 
-function navigate(hash) {
+// The open form with unsaved edits, if there is one.
+function unsavedView() {
+  if (state.dirty && !$("view-editor").classList.contains("hidden")) {
+    return { hash: state.editorHash, save: saveRecord };
+  }
+  if (state.profileDirty && !$("view-patient").classList.contains("hidden")) {
+    return { hash: "#/patient/" + state.profilePatient.id, save: savePatientProfile };
+  }
+  return null;
+}
+
+// Asks before unsaved edits are lost. Resolves true when it is safe to leave.
+async function confirmLeave(view) {
+  if ($("dlg-confirm").open) return false;
+  const answer = await confirmDialog(
+    "Save your changes first?", "This page has changes that are not saved.",
+    "Save and leave", false, "Discard changes",
+  );
+  if (!answer) return false;
+  if (answer === true && !(await view.save())) return false;
+  state.dirty = false;
+  state.profileDirty = false;
+  return true;
+}
+
+function go(hash) {
   if (location.hash === hash) route();
   else location.hash = hash;
+}
+
+async function navigate(hash) {
+  const view = unsavedView();
+  if (view && !(await confirmLeave(view))) return;
+  go(hash);
+}
+
+// Back, Forward and typed addresses arrive here with the address already changed.
+async function onHashChange() {
+  const view = unsavedView();
+  if (!view) { route(); return; }
+  const target = location.hash || "#/";
+  if (target === view.hash) return;
+  history.replaceState(null, "", view.hash);
+  if (state.user && (await confirmLeave(view))) go(target);
 }
 
 /* ---------- Home view ---------- */
@@ -496,6 +589,10 @@ async function loadSearchResults(query, seq) {
 async function loadRecordList(query) {
   const list = $("home-list");
   const showDeleted = isAdmin() && $("home-show-deleted").checked;
+  // One filter at a time: sections apply to a search, drafts to the plain list.
+  $("home-search-section").classList.toggle("hidden", !query || showDeleted);
+  $("home-drafts-wrap").classList.toggle("hidden", Boolean(query) || showDeleted);
+  const draftsOnly = !query && !showDeleted && $("home-drafts").checked;
   const seq = ++state.listSeq;
   list.replaceChildren(
     ...Array.from({ length: 4 }, () => el("div", { class: "skeleton-row" }))
@@ -509,6 +606,8 @@ async function loadRecordList(query) {
     const params = new URLSearchParams();
     if (query) params.set("q", query);
     if (showDeleted) params.set("deleted", "true");
+    if (draftsOnly) params.set("status", "draft");
+    params.set("limit", String(state.listLimit));
     const qs = params.toString();
     records = await api("/api/records" + (qs ? "?" + qs : ""));
   } catch (err) {
@@ -521,8 +620,10 @@ async function loadRecordList(query) {
   if (seq !== state.listSeq) return;
   if (!records.length) {
     const title = showDeleted ? "No deleted records"
+      : draftsOnly ? "No drafts left to finish"
       : query ? "No records match “" + query + "”" : "No discharge records yet";
     const hint = showDeleted ? "Deleted records can be restored from this list."
+      : draftsOnly ? "Every record is marked final."
       : query ? "Check the spelling of the patient's name."
       : "Use the New discharge button above to create the first one.";
     list.replaceChildren(el("div", { class: "empty-state" },
@@ -537,10 +638,18 @@ async function loadRecordList(query) {
       el("span", { class: "r-dx", text: r.diagnosis || "No diagnosis recorded" }),
       r.deleted_at
         ? restoreButton("Restore", () => restoreRecord(r.id))
-        : (r.status === "draft" ? el("span", { class: "chip chip-draft", text: "Draft" }) : null),
+        : el("span", { class: "r-chip" },
+            r.status === "draft" ? iconLabel("draft", "Draft", "is-draft") : null),
       el("span", { class: "r-date", text: fmtDate(r.discharge_date || r.admission_date || r.updated_at) }),
     )
   ));
+  if (records.length < state.listLimit) return;
+  list.append(state.listLimit < 200
+    ? el("div", { class: "table-footer" }, el("button", {
+        class: "btn-ghost", type: "button",
+        onclick: () => { state.listLimit = state.listLimit < 100 ? 100 : 200; loadRecordList(query); },
+      }, "Show more"))
+    : el("div", { class: "table-footer muted", text: "Showing the latest 200. Search to find older records." }));
 }
 
 /* ---------- Patients list + profile ---------- */
@@ -559,6 +668,7 @@ async function loadPatientList(query) {
   let patients;
   try {
     const params = new URLSearchParams();
+    params.set("limit", "200");
     if (query) params.set("q", query);
     if (showDeleted) params.set("deleted", "true");
     const qs = params.toString();
@@ -589,17 +699,9 @@ async function loadPatientList(query) {
         text: [p.sex, p.dob ? "b. " + fmtDate(p.dob) : "", p.chronic_conditions]
           .filter(Boolean).join(" · ") || "No details on file",
       }),
-      p.deleted_at ? restoreButton("Restore", () => restorePatient(p.id)) : el("span"),
-      el("span", { class: "r-date", text: fmtDate(p.updated_at) }),
+      p.deleted_at ? restoreButton("Restore", () => restorePatient(p.id)) : null,
     )
   ));
-}
-
-function demographicItem(label, value) {
-  return el("div", {},
-    el("div", { class: "pm-label", text: label }),
-    el("div", { class: "pm-value", text: value || "—" }),
-  );
 }
 
 async function fetchPossiblyDeleted(path) {
@@ -619,6 +721,8 @@ async function showPatientProfile(patientId) {
   showView("view-patient");
   $("patient-title").textContent = "Patient";
   $("patient-save-status").textContent = "";
+  $("patient-visits").replaceChildren();
+  state.profileDirty = false;
   $("patient-deleted-banner").classList.add("hidden");
   $("btn-delete-patient").classList.add("hidden");
   $("btn-restore-patient").classList.add("hidden");
@@ -635,15 +739,10 @@ async function showPatientProfile(patientId) {
   state.profilePatient = patient;
   const deleted = Boolean(patient.deleted_at);
   $("patient-title").textContent = patient.name;
-  $("patient-demographics").replaceChildren(
-    demographicItem("Sex", patient.sex),
-    demographicItem("Date of birth", patient.dob ? fmtDate(patient.dob) : ""),
-    demographicItem("On file since", fmtDate(patient.created_at)),
-  );
-  $("pp-chronic_conditions").value = patient.chronic_conditions || "";
-  $("pp-past_history").value = patient.past_history || "";
-  $("pp-chronic_conditions").disabled = deleted;
-  $("pp-past_history").disabled = deleted;
+  for (const key of PATIENT_FIELDS) {
+    $("pp-" + key).value = patient[key] || "";
+    $("pp-" + key).disabled = deleted;
+  }
   $("btn-save-patient").disabled = deleted;
   $("btn-new-for-patient").disabled = deleted;
   if (deleted) {
@@ -667,34 +766,40 @@ async function showPatientProfile(patientId) {
     },
       el("span", { class: "r-name", text: fmtDate(r.discharge_date || r.admission_date || r.updated_at) }),
       el("span", { class: "r-dx", text: r.diagnosis || "No diagnosis recorded" }),
-      r.deleted_at ? el("span", { class: "chip chip-deleted", text: "Deleted" })
-        : r.status === "draft" ? el("span", { class: "chip chip-draft", text: "Draft" }) : null,
+      r.deleted_at ? iconLabel("trash", "Deleted", "is-deleted")
+        : r.status === "draft" ? iconLabel("draft", "Draft", "is-draft") : null,
     )
   ));
 }
 
+const PATIENT_FIELDS = ["name", "sex", "dob", "chronic_conditions", "past_history"];
+
 async function savePatientProfile() {
   const patient = state.profilePatient;
-  if (!patient) return;
+  if (!patient) return false;
+  const json = {};
+  for (const key of PATIENT_FIELDS) json[key] = $("pp-" + key).value.trim() || null;
+  if (!json.name) {
+    toast("Enter the patient's name before saving.", true);
+    $("pp-name").focus();
+    return false;
+  }
   $("btn-save-patient").disabled = true;
   $("patient-save-status").textContent = "Saving…";
   try {
     const updated = await api("/api/patients/" + patient.id, {
-      method: "PUT",
-      json: {
-        name: patient.name,
-        sex: patient.sex,
-        dob: patient.dob,
-        chronic_conditions: $("pp-chronic_conditions").value.trim() || null,
-        past_history: $("pp-past_history").value.trim() || null,
-      },
+      method: "PUT", json,
     });
     state.profilePatient = updated;
+    $("patient-title").textContent = updated.name;
+    state.profileDirty = false;
     $("patient-save-status").textContent = "Saved";
-    toast("Profile saved");
+    toast("Details saved");
+    return true;
   } catch (err) {
     $("patient-save-status").textContent = "Not saved";
     toast("Save failed: " + err.message, true);
+    return false;
   } finally {
     $("btn-save-patient").disabled = false;
   }
@@ -711,6 +816,7 @@ async function deletePatient() {
   if (!ok) return;
   try {
     await api("/api/patients/" + patient.id, { method: "DELETE" });
+    state.profileDirty = false;
     toast("Patient deleted");
     navigate("#/patients");
   } catch (err) {
@@ -755,7 +861,7 @@ function addTxRow(containerId, values) {
   };
   for (const [key, label] of TX_COLUMNS) {
     row.append(el("input", {
-      type: "text", "data-tx": key, "aria-label": label,
+      type: "text", "data-tx": key, "aria-label": label, placeholder: label,
       value: (values && values[key]) || "",
       list: TX_PRESET_LISTS[key] || null,
       oninput: markDirty,
@@ -766,6 +872,16 @@ function addTxRow(containerId, values) {
     "aria-label": "Remove line",
     onclick: () => { row.remove(); renderDoseCheck(); markDirty(); },
   }, iconEl("trash")));
+  row.addEventListener("keydown", (e) => {
+    if (e.key !== "Enter" || e.target.tagName !== "INPUT") return;
+    e.preventDefault();
+    const inputs = [...row.querySelectorAll("input")];
+    const next = inputs[inputs.indexOf(e.target) + 1];
+    if (next) next.focus();
+    else if (inputs[0].value.trim()) {
+      (row.nextElementSibling || addTxRow(containerId)).querySelector("input").focus();
+    }
+  });
   container.append(row);
   return row;
 }
@@ -788,6 +904,38 @@ function readTxTable(containerId, category) {
 function fillTxTable(containerId, items) {
   $(containerId).replaceChildren();
   for (const item of items) addTxRow(containerId, item);
+}
+
+// Lines with a dose or other detail but no medicine name, which can't be saved.
+function firstUnnamedTxRow() {
+  return [...document.querySelectorAll("#record-form .tx-row:not(.tx-header-row)")].find((row) => {
+    const [drug, ...others] = row.querySelectorAll("input");
+    return !drug.value.trim() && others.some((input) => input.value.trim());
+  });
+}
+
+/* ---------- Age from date of birth ---------- */
+
+function ageOn(dob, day) {
+  const from = /^(\d{4})-(\d\d)-(\d\d)/.exec(dob || "");
+  const to = /^(\d{4})-(\d\d)-(\d\d)/.exec(day || "");
+  if (!from || !to) return "";
+  const [y1, m1, d1] = from.slice(1).map(Number);
+  const [y2, m2, d2] = to.slice(1).map(Number);
+  const days = Math.round((Date.UTC(y2, m2 - 1, d2) - Date.UTC(y1, m1 - 1, d1)) / 86400000);
+  const months = (y2 - y1) * 12 + (m2 - m1) - (d2 < d1 ? 1 : 0);
+  if (days < 0 || months > 120 * 12) return "";
+  if (months < 1) return days + " d";
+  return months < 24 ? months + " m" : Math.floor(months / 12) + " y";
+}
+
+// Fills the age at admission, but never replaces one that was typed.
+function fillAge() {
+  const field = $("f-age_at_admission");
+  if (field.value.trim() && field.value !== state.autoAge) return;
+  const dob = state.patient ? state.patient.dob : $("p-dob").value;
+  state.autoAge = ageOn(dob, $("f-admission_date").value);
+  field.value = state.autoAge;
 }
 
 /* ---------- Patient picker ---------- */
@@ -826,7 +974,7 @@ const suggestPatients = debounce(async () => {
   } catch (_) { hideSuggestions(); return; }
   if (!patients.length) { hideSuggestions(); return; }
   box.replaceChildren(...patients.slice(0, 8).map((p) =>
-    el("button", { type: "button", onclick: () => { lockPatient(p); markDirty(); } },
+    el("button", { type: "button", onclick: () => { lockPatient(p); fillAge(); markDirty(); } },
       el("span", { text: p.name }),
       el("span", {
         class: "ps-meta",
@@ -840,11 +988,13 @@ const suggestPatients = debounce(async () => {
 /* ---------- Editor ---------- */
 
 function setSaveStatus(text) {
-  $("save-status").textContent = text;
+  const saved = text === "All changes saved";
+  $("save-status").replaceChildren(saved ? iconLabel("check", text, "is-ok") : text);
 }
 
 function markDirty() {
   if (state.recordDeleted) return;
+  state.editSeq += 1;
   if (!state.dirty) {
     state.dirty = true;
     setSaveStatus("Unsaved changes");
@@ -856,8 +1006,7 @@ function setFormReadOnly(readOnly) {
   $("record-form").querySelectorAll("input, select, textarea, button").forEach((node) => {
     node.disabled = readOnly;
   });
-  $("btn-save").disabled = readOnly;
-  $("btn-toggle-match").disabled = readOnly;
+  for (const id of ["btn-save", "btn-export-pdf", "f-status", "btn-toggle-match"]) $(id).disabled = readOnly;
 }
 
 function updateEditorAdminButtons() {
@@ -871,6 +1020,7 @@ function clearForm() {
   state.dxCodes = [];
   state.copiedDoses = [];
   state.dosesCheckedAt = null;
+  state.autoAge = "";
   renderDoseCheck();
   state.codeSeq += 1;
   $("dx-code-search").value = "";
@@ -883,6 +1033,7 @@ function clearForm() {
   for (const key of DATE_FIELDS) $("f-" + key).value = "";
   for (const key of SIGN_FIELDS) $("f-" + key).checked = false;
   $("f-status").value = "draft";
+  updateStatusChip();
   ["p-name", "p-dob"].forEach((id) => { $(id).value = ""; });
   $("p-sex").value = "";
   fillTxTable("tx-hospital", []);
@@ -901,13 +1052,13 @@ async function showEditor(recordId, patientId) {
   showView("view-editor");
   clearForm();
   state.recordId = recordId;
+  state.editorHash = location.hash;
   state.dirty = false;
   setSaveStatus("");
   updateEditorAdminButtons();
 
   if (recordId === null) {
     $("editor-title").textContent = "New discharge";
-    $("editor-status-chip").replaceChildren();
     unlockPatient();
     if (patientId) {
       // "New discharge for this patient": lock and prefill from the profile.
@@ -921,7 +1072,6 @@ async function showEditor(recordId, patientId) {
     }
     state.dirty = false;
     setSaveStatus("");
-    setSavedControlsEnabled(false);
     prefillDoctor();
     return;
   }
@@ -935,7 +1085,7 @@ async function showEditor(recordId, patientId) {
     navigate("#/");
     return;
   }
-  $("editor-title").textContent = "Discharge · " + record.patient.name;
+  $("editor-title").textContent = record.patient.name;
   lockPatient(record.patient);
   for (const key of SCALAR_FIELDS) $("f-" + key).value = record[key] || "";
   for (const key of SIGN_FIELDS) $("f-" + key).checked = record[key] === "yes";
@@ -957,12 +1107,10 @@ async function showEditor(recordId, patientId) {
       "This record was deleted on " + fmtDateTime(record.deleted_at) + ". It is read-only until restored.";
     $("record-deleted-banner").classList.remove("hidden");
     setFormReadOnly(true);
-    setSavedControlsEnabled(false);
     setSaveStatus("Deleted");
     updateEditorAdminButtons();
     return;
   }
-  setSavedControlsEnabled(true);
   setSaveStatus("All changes saved");
   updateEditorAdminButtons();
   scheduleMatch();
@@ -978,15 +1126,7 @@ async function prefillDoctor() {
 }
 
 function updateStatusChip() {
-  const isDraft = $("f-status").value === "draft";
-  $("editor-status-chip").replaceChildren(
-    ...(isDraft ? [el("span", { class: "chip chip-draft", text: "Draft" })] : [])
-  );
-}
-
-function setSavedControlsEnabled(enabled) {
-  $("btn-export-pdf").disabled = !enabled;
-  $("btn-export-pdf").title = enabled ? "" : "Save the record first";
+  $("f-status").classList.toggle("is-draft", $("f-status").value === "draft");
 }
 
 function collectRecordPayload() {
@@ -1033,8 +1173,15 @@ async function ensurePatient() {
   return patient;
 }
 
+// Resolves true once the record is saved.
 async function saveRecord() {
-  if (state.saving || state.recordDeleted) return;
+  if (state.saving || state.recordDeleted) return false;
+  const unnamed = firstUnnamedTxRow();
+  if (unnamed) {
+    toast("One medicine line has no medicine name. Add the name or remove the line.", true);
+    unnamed.querySelector("input").focus();
+    return false;
+  }
   state.saving = true;
   $("btn-save").disabled = true;
   setSaveStatus("Saving…");
@@ -1042,32 +1189,62 @@ async function saveRecord() {
     const existingPatient = Boolean(state.patient);
     const patient = await ensurePatient();
     const payload = collectRecordPayload();
+    const editSeq = state.editSeq;
     let record;
     if (state.recordId === null) {
       payload.patient_id = patient.id;
       if (existingPatient && !(await confirmNotDuplicate(payload))) {
         setSaveStatus("Not saved");
-        return;
+        return false;
       }
       record = await api("/api/records", { json: payload });
       state.recordId = record.id;
-      history.replaceState(null, "", "#/record/" + record.id);
+      state.editorHash = "#/record/" + record.id;
+      history.replaceState(null, "", state.editorHash);
     } else {
       record = await api("/api/records/" + state.recordId, { method: "PUT", json: payload });
     }
-    $("editor-title").textContent = "Discharge · " + record.patient.name;
+    $("editor-title").textContent = record.patient.name;
     updateStatusChip();
-    setSavedControlsEnabled(true);
     updateEditorAdminButtons();
-    state.dirty = false;
-    setSaveStatus("All changes saved");
+    state.dirty = state.editSeq !== editSeq;
+    setSaveStatus(state.dirty ? "Unsaved changes" : "All changes saved");
     toast("Record saved");
+    return true;
   } catch (err) {
     setSaveStatus(err.status === 401 ? "Sign in to save" : "Not saved");
     toast("Save failed: " + err.message, true);
+    return false;
   } finally {
     state.saving = false;
     $("btn-save").disabled = false;
+  }
+}
+
+// Print always prints what is on screen: unsaved edits are saved first.
+async function printRecord() {
+  if (state.recordDeleted || state.saving) return;
+  let finalising = false;
+  if ($("f-status").value === "draft") {
+    const answer = await confirmDialog(
+      "This record is still a draft",
+      "A draft prints with a DRAFT watermark. Mark it final to print a clean discharge card.",
+      "Mark final and print", false, "Print draft",
+    );
+    if (!answer) return;
+    finalising = answer === true;
+  }
+  if (finalising) {
+    $("f-status").value = "final";
+    updateStatusChip();
+    markDirty();
+  }
+  if ((state.dirty || state.recordId === null) && !(await saveRecord())) {
+    if (finalising) { $("f-status").value = "draft"; updateStatusChip(); }
+    return;
+  }
+  if (!window.open("/api/records/" + state.recordId + "/pdf", "_blank")) {
+    toast("The record is saved, but the browser blocked the print page. Press Print again.", true);
   }
 }
 
@@ -1102,7 +1279,7 @@ async function deleteRecord() {
   if (state.recordId === null) return;
   const ok = await confirmDialog(
     "Delete this discharge record?",
-    "It is hidden from lists, the patient's visits and the similar-cases panel. Nothing is erased: an administrator can restore it from the Records list with “Show deleted”.",
+    "It is hidden from lists, the patient's visits and the similar-cases panel. Nothing is erased: an administrator can restore it from the Records list with “Show deleted records”.",
     "Delete record", true,
   );
   if (!ok) return;
@@ -1307,8 +1484,7 @@ function matchQueryText() {
 const scheduleMatch = debounce(runMatch, 500);
 
 function updateMatchToggleButton() {
-  $("btn-toggle-match").textContent =
-    state.matchPanelCollapsed ? "Show similar cases" : "Hide similar cases";
+  $("btn-toggle-match").classList.toggle("hidden", !state.matchPanelCollapsed);
 }
 
 function toggleMatchPanel() {
@@ -1397,9 +1573,10 @@ function renderMatchItem(result) {
           }, iconEl("copy"), "Copy medicines")
         : null,
       el("button", {
-        class: "btn-ghost", type: "button",
+        class: "btn-ghost", type: "button", title: "Open this record in a new tab",
+        "aria-label": "Open this record in a new tab",
         onclick: () => window.open("#/record/" + record.id, "_blank"),
-      }, "Open record"),
+      }, iconEl("open")),
     ),
   );
 }
@@ -1432,6 +1609,7 @@ function copyTreatment(record) {
     });
     state.dosesCheckedAt = null;
     renderDoseCheck();
+    $("discharge-title").scrollIntoView({ block: "start" }); // the doses now need checking
   }
   markDirty();
   toast(added.length
@@ -1479,11 +1657,11 @@ function renderDoseCheck() {
     return;
   }
   host.replaceChildren(el("div", { class: "banner banner-warn dose-check" },
-    el("strong", {
+    el("strong", { class: "with-icon" }, iconEl("warning"), el("span", {
       text: mine
         ? "Check these doses for this patient, who weighs " + patientSize(mine) + "."
         : "Check these doses. This patient's weight has not been entered.",
-    }),
+    })),
     el("ul", {}, ...lines.map((text) => el("li", { text }))),
     el("button", {
       class: "btn-secondary", type: "button",
@@ -1738,6 +1916,7 @@ function startApp() {
   state.booted = true;
   updateMatchToggleButton();
   $("btn-toggle-match").addEventListener("click", toggleMatchPanel);
+  $("btn-hide-match").addEventListener("click", toggleMatchPanel);
   $("btn-draft-course").addEventListener("click", draftCourse);
   $("f-diagnosis").addEventListener("input", scheduleCodeSuggestions);
   $("dx-code-search").addEventListener("input", (e) => {
@@ -1759,8 +1938,12 @@ function startApp() {
   $("nav-patients").addEventListener("click", () => navigate("#/patients"));
   $("nav-users").addEventListener("click", () => navigate("#/users"));
   $("nav-audit").addEventListener("click", () => navigate("#/audit"));
-  $("btn-back").addEventListener("click", () => {
-    navigate("#/");
+  $("btn-back").addEventListener("click", () => navigate("#/"));
+  $("user-menu").addEventListener("click", (e) => {
+    if (e.target.closest(".menu button")) $("user-menu").open = false;
+  });
+  document.addEventListener("click", (e) => {
+    if (!$("user-menu").contains(e.target)) $("user-menu").open = false;
   });
   $("btn-save").addEventListener("click", saveRecord);
   $("btn-delete-record").addEventListener("click", deleteRecord);
@@ -1770,6 +1953,7 @@ function startApp() {
   $("home-search").addEventListener("input", debounce(() => {
     loadRecordList($("home-search").value.trim());
   }, 300));
+  $("home-drafts").addEventListener("change", () => loadRecordList(""));
   $("home-show-deleted").addEventListener("change", () => loadRecordList($("home-search").value.trim()));
   $("home-search-section").addEventListener("change", () => loadRecordList($("home-search").value.trim()));
   $("patients-search").addEventListener("input", debounce(() => {
@@ -1781,6 +1965,10 @@ function startApp() {
     if (state.profilePatient) navigate("#/record/new/" + state.profilePatient.id);
   });
   $("btn-save-patient").addEventListener("click", savePatientProfile);
+  $("patient-form").addEventListener("input", () => {
+    state.profileDirty = true;
+    $("patient-save-status").textContent = "Unsaved changes";
+  });
   $("btn-delete-patient").addEventListener("click", deletePatient);
   $("btn-restore-patient").addEventListener("click", (e) => {
     if (state.profilePatient) withBusy(e.currentTarget, () => restorePatient(state.profilePatient.id));
@@ -1790,18 +1978,28 @@ function startApp() {
   $("btn-add-discharge").addEventListener("click", () => { addTxRow("tx-discharge").querySelector("input").focus(); markDirty(); });
 
   $("p-name").addEventListener("input", () => { suggestPatients(); markDirty(); });
-  $("p-name").addEventListener("blur", () => setTimeout(hideSuggestions, 200));
+  $("p-name").addEventListener("keydown", (e) => {
+    if (e.key === "Escape") hideSuggestions();
+  });
+  $("patient-suggestions").parentElement.addEventListener("focusout", () => setTimeout(() => {
+    if (!$("patient-suggestions").parentElement.contains(document.activeElement)) hideSuggestions();
+  }, 200));
   ["p-sex", "p-dob"].forEach((id) => $(id).addEventListener("input", markDirty));
   $("btn-change-patient").addEventListener("click", unlockPatient);
 
   $("record-form").addEventListener("input", markDirty);
+  ["p-dob", "f-admission_date"].forEach((id) => $(id).addEventListener("input", fillAge));
+  $("btn-discharge-now").addEventListener("click", () => {
+    const now = new Date();
+    now.setMinutes(now.getMinutes() - now.getTimezoneOffset());
+    $("f-discharge_date").value = now.toISOString().slice(0, 16);
+    markDirty();
+  });
   $("f-weight").addEventListener("input", renderDoseCheck);
   $("f-advice").addEventListener("input", renderDoseCheck);
-  $("f-status").addEventListener("change", updateStatusChip);
+  $("f-status").addEventListener("change", () => { updateStatusChip(); markDirty(); });
 
-  $("btn-export-pdf").addEventListener("click", () => {
-    if (state.recordId !== null) window.open("/api/records/" + state.recordId + "/pdf", "_blank");
-  });
+  $("btn-export-pdf").addEventListener("click", (e) => withBusy(e.currentTarget, printRecord));
 
   $("btn-add-user").addEventListener("click", () => openDialog("dlg-user", () => { $("u-role").value = "staff"; }));
   $("btn-audit-apply").addEventListener("click", () => loadAudit(true));
@@ -1814,6 +2012,7 @@ function startApp() {
   $("btn-audit-more").addEventListener("click", () => loadAudit(false));
 
   document.addEventListener("keydown", (e) => {
+    if (e.key === "Escape") $("user-menu").open = false;
     if ((e.ctrlKey || e.metaKey) && e.key === "s" && !$("view-editor").classList.contains("hidden")) {
       e.preventDefault();
       if ($("login-overlay").classList.contains("hidden")) saveRecord();
@@ -1821,10 +2020,10 @@ function startApp() {
   });
 
   window.addEventListener("beforeunload", (e) => {
-    if (state.dirty) e.preventDefault();
+    if (unsavedView()) e.preventDefault();
   });
 
-  window.addEventListener("hashchange", route);
+  window.addEventListener("hashchange", onHashChange);
   route();
 }
 
