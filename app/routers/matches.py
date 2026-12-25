@@ -47,6 +47,8 @@ def _match_record(record: models.DischargeRecord) -> schemas.MatchRecord:
         discharge_date=record.discharge_date,
         diagnosis=record.diagnosis,
         advice=record.advice,
+        weight=record.weight,
+        age_at_admission=record.age_at_admission,
         treatment_items=[
             schemas.TreatmentItemOut.model_validate(item)
             for item in record.treatment_items if item.category == "discharge"

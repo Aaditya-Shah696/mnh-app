@@ -350,6 +350,9 @@ class MatchRecord(BaseModel):
     discharge_date: datetime | None
     diagnosis: str | None
     advice: str | None
+    # So copied doses can be compared with the current patient's weight.
+    weight: str | None
+    age_at_admission: str | None
     treatment_items: list[TreatmentItemOut] = []
 
 

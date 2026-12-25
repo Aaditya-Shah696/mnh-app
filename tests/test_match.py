@@ -83,12 +83,14 @@ def _match_view_rows(client, user_id):
 
 def test_match_returns_only_panel_fields(client, patient):
     rid = _seed(client, patient, "Febrile seizure", "Fever with a brief generalised fit", "Syp Paracetamol")
+    sent = make_record_payload(patient["id"])
     results = client.post("/api/match", json={"text": "fever with a fit", "limit": 5}).json()
     record = next(r["record"] for r in results if r["record"]["id"] == rid)
     assert set(record) == {
         "id", "patient_id", "patient_name", "admission_date", "discharge_date",
-        "diagnosis", "advice", "treatment_items",
+        "diagnosis", "advice", "weight", "age_at_admission", "treatment_items",
     }
+    assert (record["weight"], record["age_at_admission"]) == (sent["weight"], sent["age_at_admission"])
     assert record["patient_name"] == patient["name"]
     assert record["treatment_items"] and all(
         t["category"] == "discharge" for t in record["treatment_items"]

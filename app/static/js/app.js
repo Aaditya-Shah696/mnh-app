@@ -163,6 +163,8 @@ const state = {
   draft: { enabled: false, busy: false, seq: 0, result: null }, // AI course-in-hospital draft
   listSeq: 0,           // guards the home list against out-of-order search responses
   dxCodes: [],          // ICD-10-CM codes chosen for this record: [{code, title}]
+  copiedDoses: [],      // medicines copied in from other patients: [{weight, age, rows, advice}]
+  dosesCheckedAt: null, // this patient's weight when "Doses checked" was pressed
   codeSeq: 0,           // guards code suggestions against out-of-order responses
 };
 
@@ -762,7 +764,7 @@ function addTxRow(containerId, values) {
   row.append(el("button", {
     class: "btn-danger-ghost btn-icon", type: "button", title: "Remove line",
     "aria-label": "Remove line",
-    onclick: () => { row.remove(); markDirty(); },
+    onclick: () => { row.remove(); renderDoseCheck(); markDirty(); },
   }, iconEl("trash")));
   container.append(row);
   return row;
@@ -867,6 +869,9 @@ function updateEditorAdminButtons() {
 function clearForm() {
   hideDraftPanel();
   state.dxCodes = [];
+  state.copiedDoses = [];
+  state.dosesCheckedAt = null;
+  renderDoseCheck();
   state.codeSeq += 1;
   $("dx-code-search").value = "";
   $("dx-suggest").replaceChildren();
@@ -1380,7 +1385,10 @@ function renderMatchItem(result) {
       el("span", { class: "m-score", text: Math.round(result.score * 100) + "%" }),
     ),
     el("div", { class: "m-dx", text: record.diagnosis || "No diagnosis recorded" }),
-    txText ? el("div", { class: "m-tx", text: "Rx: " + txText }) : null,
+    txText ? el("div", {
+      class: "m-tx",
+      text: "Rx (" + (patientSize(record.weight, record.age_at_admission) || "weight not recorded") + "): " + txText,
+    }) : null,
     el("div", { class: "m-actions" },
       discharge.length
         ? el("button", {
@@ -1408,17 +1416,80 @@ function copyTreatment(record) {
     const drug = rows[0].querySelector('input[data-tx="drug"]');
     if (drug && !drug.value.trim()) rows[0].remove();
   }
-  let added = 0;
+  const added = [];
   for (const item of discharge) {
     if (existing.has(item.drug.toLowerCase())) continue;
-    addTxRow("tx-discharge", item);
-    added += 1;
+    added.push(addTxRow("tx-discharge", item));
   }
+  let advice = null;
   if (!$("f-advice").value.trim() && record.advice) {
     $("f-advice").value = record.advice;
+    advice = $("f-advice").value;
+  }
+  if (added.length || advice) {
+    state.copiedDoses.push({
+      weight: record.weight, age: record.age_at_admission, rows: added, advice,
+    });
+    state.dosesCheckedAt = null;
+    renderDoseCheck();
   }
   markDirty();
-  toast(added ? "Copied " + added + " medicine" + (added === 1 ? "" : "s") : "Medicines already on the list");
+  toast(added.length
+    ? "Copied " + added.length + " medicine" + (added.length === 1 ? "" : "s")
+    : "Medicines already on the list");
+}
+
+/* ---------- Copied doses: compare the two patients' weights ---------- */
+
+// Weight is free text ("22 kg", "22", "850 g"). Returns kilograms, or null
+// when it can't be read for certain.
+function weightInKg(text) {
+  const m = /^(\d+(?:\.\d+)?)\s*(kgs?|kilograms?|g|gms?|grams?)?\.?$/i.exec((text || "").trim());
+  if (!m) return null;
+  const grams = m[2] && m[2][0].toLowerCase() === "g";
+  return Number(m[1]) / (grams ? 1000 : 1);
+}
+
+function patientSize(weight, age) {
+  if (!(weight || "").trim()) return "";
+  const kg = weightInKg(weight);
+  const shown = /^[\d.]+$/.test(weight.trim()) && kg !== null ? kg + " kg" : weight.trim();
+  return shown + ((age || "").trim() ? ", " + age.trim() : "");
+}
+
+function renderDoseCheck() {
+  const host = $("dose-check");
+  const mine = $("f-weight").value.trim();
+  const mineKg = weightInKg(mine);
+  const lines = [];
+  for (const copy of state.copiedDoses) {
+    const drugs = copy.rows
+      .filter((row) => row.isConnected)
+      .map((row) => row.querySelector('input[data-tx="drug"]').value.trim())
+      .filter(Boolean);
+    if (copy.advice && $("f-advice").value === copy.advice) drugs.push("Advice");
+    if (!drugs.length) continue;
+    if (mineKg !== null && weightInKg(copy.weight) === mineKg) continue; // same weight
+    const size = patientSize(copy.weight, copy.age);
+    lines.push(drugs.join(", ") + ": copied from " +
+      (size ? "a patient of " + size + "." : "a patient whose weight was not recorded."));
+  }
+  if (!lines.length || state.dosesCheckedAt === mine) {
+    host.replaceChildren();
+    return;
+  }
+  host.replaceChildren(el("div", { class: "banner banner-warn dose-check" },
+    el("strong", {
+      text: mine
+        ? "Check these doses for this patient, who weighs " + patientSize(mine) + "."
+        : "Check these doses. This patient's weight has not been entered.",
+    }),
+    el("ul", {}, ...lines.map((text) => el("li", { text }))),
+    el("button", {
+      class: "btn-secondary", type: "button",
+      onclick: () => { state.dosesCheckedAt = $("f-weight").value.trim(); renderDoseCheck(); },
+    }, "Doses checked"),
+  ));
 }
 
 /* ---------- Users (admin) ---------- */
@@ -1724,6 +1795,8 @@ function startApp() {
   $("btn-change-patient").addEventListener("click", unlockPatient);
 
   $("record-form").addEventListener("input", markDirty);
+  $("f-weight").addEventListener("input", renderDoseCheck);
+  $("f-advice").addEventListener("input", renderDoseCheck);
   $("f-status").addEventListener("change", updateStatusChip);
 
   $("btn-export-pdf").addEventListener("click", () => {

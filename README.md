@@ -22,7 +22,11 @@ hosted on a small VPS for the whole clinic (see Deployment).
 - Similar past cases panel: as you type, past records are ranked by
   semantic similarity of diagnosis + history + treatment. "Copy medicines"
   pulls a past record's discharge medicines (and advice, if empty) into
-  the current form.
+  the current form. If the two patients' weights differ or either is
+  missing, a notice above the medicines names what was copied and both
+  weights until "Doses checked" is pressed, and returns if this patient's
+  weight changes. The notice is not saved with the record, and it never
+  calculates or changes a dose.
 - One search box over every record: patient names, any word on the card
   (stemmed, prefix-matched, highlighted in the result) and, below those,
   records related by meaning with no word in common. A section filter

@@ -942,6 +942,8 @@ button svg, a svg { flex: none; }
   font-weight: 550;
 }
 
+.dose-check ul { margin: 6px 0 10px; padding-left: 20px; }
+
 .banner-warn {
   background: var(--warn-soft);
   border: 1px solid var(--warn-soft-border);
