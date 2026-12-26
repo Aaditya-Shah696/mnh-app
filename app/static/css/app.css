@@ -384,6 +384,7 @@ button svg, a svg { flex: none; }
   justify-content: space-between;
   gap: 16px;
   margin-bottom: 16px;
+  min-height: 41px; /* the title stays put on pages without a search box */
   flex-wrap: wrap;
 }
 
@@ -424,6 +425,11 @@ button svg, a svg { flex: none; }
   transition: background-color 100ms ease;
 }
 
+/* Patients have no status or date columns, so their details get the room. */
+@media (min-width: 701px) {
+  #patients-list .record-row { grid-template-columns: minmax(0, 1.2fr) minmax(0, 2fr) auto; }
+}
+
 .record-row:first-child { border-top: 0; }
 /* Hover and focus follow the card's rounded corners. */
 .card > .record-row:first-child, .card > div:first-child > .record-row:first-child { border-radius: 11px 11px 0 0; }
@@ -456,6 +462,7 @@ button svg, a svg { flex: none; }
   .record-row { grid-template-columns: minmax(0, 1fr) auto; }
   .record-row .r-date { grid-area: 1 / 2; }
   .record-row .r-dx { grid-column: 1; }
+  .record-row > .icon-label { justify-self: end; }
 }
 
 .list-footer {
@@ -469,7 +476,7 @@ button svg, a svg { flex: none; }
 .list-footer label { display: inline-flex; align-items: center; gap: 7px; cursor: pointer; }
 .list-footer input { accent-color: var(--accent); margin: 0; }
 
-.form-actions { display: flex; align-items: center; gap: 10px; margin-top: 14px; }
+.form-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; margin-top: 14px; }
 .push-right { margin-left: auto; }
 
 /* ---------- Treatment table ---------- */
@@ -1100,6 +1107,12 @@ button svg, a svg { flex: none; }
 
 #confirm-message { margin: 0; white-space: pre-line; }
 
+/* Visits sit inside a padded section: line their text up with its heading. */
+#patient-visits .record-row { margin-inline: -20px; width: calc(100% + 40px); }
+@media (max-width: 760px) {
+  #patient-visits .record-row { margin-inline: -14px; width: calc(100% + 28px); }
+}
+
 .record-row .r-actions { display: flex; gap: 6px; }
 .record-row.has-actions { position: relative; cursor: pointer; }
 .record-row .row-open {
@@ -1150,8 +1163,15 @@ table.data th, table.data td {
   text-align: left;
   padding: 10px 14px;
   border-top: 1px solid var(--border);
-  vertical-align: top;
+  vertical-align: baseline;
   white-space: nowrap;
+}
+/* The same side edges as list rows. */
+table.data :is(th, td):first-child { padding-left: 20px; }
+table.data :is(th, td):last-child { padding-right: 20px; }
+@media (max-width: 760px) {
+  table.data :is(th, td):first-child { padding-left: 14px; }
+  table.data :is(th, td):last-child { padding-right: 14px; }
 }
 
 table.data th {
