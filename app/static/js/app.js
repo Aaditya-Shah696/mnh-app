@@ -936,6 +936,7 @@ function setProfileDisabled(disabled) {
   for (const key of PATIENT_FIELDS) $("pp-" + key).disabled = disabled;
   $("btn-save-patient").disabled = disabled;
   $("btn-new-for-patient").disabled = disabled;
+  $("view-patient").classList.toggle("is-read-only", Boolean(disabled && state.profilePatient && state.profilePatient.deleted_at));
 }
 
 async function showPatientProfile(patientId) {
@@ -1271,6 +1272,7 @@ function setFormReadOnly(readOnly) {
     node.disabled = readOnly;
   });
   for (const id of ["btn-save", "btn-export-pdf", "f-status", "btn-toggle-match"]) $(id).disabled = readOnly;
+  $("record-form").classList.toggle("is-read-only", readOnly && state.recordDeleted); // not while loading
 }
 
 function updateEditorAdminButtons() {
