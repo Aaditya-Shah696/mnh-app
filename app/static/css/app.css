@@ -504,6 +504,7 @@ button svg, a svg { flex: none; }
 /* ---------- Patient picker ---------- */
 
 .patient-picker { position: relative; }
+.keep-patient { margin-top: 8px; max-width: 100%; white-space: normal; text-align: left; overflow-wrap: anywhere; }
 
 .patient-suggestions {
   position: absolute;

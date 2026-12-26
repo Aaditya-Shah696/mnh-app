@@ -181,17 +181,21 @@ const state = {
   previousUser: null,
   booted: false,        // app views wired up (once, after first login)
   recordId: null,       // saved record id, null = unsaved new record
+  viewSeq: 0,           // counts page changes, so a late response never fills the wrong page
+  recordLoading: false, // the form is waiting for its record: no edits, save or print
+  savePromise: null,    // the save in progress; leaving the page waits for it
   recordDeleted: false, // editor is showing a soft-deleted record (read-only)
   patient: null,        // locked patient object, null = creating a new patient
   profilePatient: null, // patient shown on the profile view
   dirty: false,
   editSeq: 0,           // counts edits, so typing during a save stays unsaved
   listHash: "#/",       // the page Back returns to from a record
+  pageHash: "#/",       // address of the page on screen
   editorHash: "",       // address of the open form, restored if leaving is cancelled
+  profileEdits: 0,      // counts profile edits, so typing during a save stays unsaved
   profileDirty: false,  // unsaved edits on the patient profile
   autoAge: "",          // the age last filled in from the date of birth
   listLimit: 30,        // records shown on the home list
-  saving: false,
   matchAvailable: true, // set false when /api/match reports the model is down
   lastMatchKey: "",
   matchRequestSeq: 0,    // guards against out-of-order responses overwriting newer ones
@@ -308,6 +312,7 @@ async function submitLogin(event) {
   const resuming = !$("login-resume").classList.contains("hidden");
   if (resuming && state.previousUser && user.id !== state.previousUser.id) {
     state.dirty = false;
+    state.profileDirty = false;
     location.replace("/");
     return;
   }
@@ -373,6 +378,7 @@ let confirmResolver = null;
 
 // Resolves true (OK), false (cancelled) or "alt" (the optional third button).
 function confirmDialog(title, message, okLabel, danger, altLabel) {
+  if (confirmResolver) { confirmResolver(false); confirmResolver = null; }
   $("confirm-title").textContent = title;
   $("confirm-message").textContent = message;
   const ok = $("confirm-ok");
@@ -390,7 +396,10 @@ function confirmDialog(title, message, okLabel, danger, altLabel) {
 function wireDialogs() {
   document.querySelectorAll("dialog.dialog").forEach((dlg) => {
     dlg.querySelectorAll("[data-close]").forEach((btn) => btn.addEventListener("click", () => dlg.close()));
-    dlg.addEventListener("click", (e) => { if (e.target === dlg) dlg.close(); });
+    // Only a press that starts on the backdrop closes: a text selection may end there.
+    let pressed = null;
+    dlg.addEventListener("mousedown", (e) => { pressed = e.target; });
+    dlg.addEventListener("click", (e) => { if (e.target === dlg && pressed === dlg) dlg.close(); });
   });
   $("form-confirm").addEventListener("submit", (e) => {
     e.preventDefault();
@@ -404,7 +413,8 @@ function wireDialogs() {
     if (resolve) resolve("alt");
   });
   $("dlg-confirm").addEventListener("close", () => {
-    if (confirmResolver) { confirmResolver(false); confirmResolver = null; }
+    // The event arrives late: by then the dialog may be asking something else.
+    if (!$("dlg-confirm").open && confirmResolver) { confirmResolver(false); confirmResolver = null; }
   });
   $("form-password").addEventListener("submit", submitPasswordChange);
   $("form-user").addEventListener("submit", submitNewUser);
@@ -416,6 +426,7 @@ function wireDialogs() {
 const VIEWS = ["view-home", "view-editor", "view-patients", "view-patient", "view-follow-ups", "view-users", "view-audit"];
 
 function showView(id) {
+  state.viewSeq += 1;
   for (const view of VIEWS) $(view).classList.toggle("hidden", view !== id);
   const mark = (nav, on) => {
     if (on) $(nav).setAttribute("aria-current", "page");
@@ -432,7 +443,8 @@ function showView(id) {
 function route() {
   if (!state.user) return;
   const hash = location.hash.replace(/^#\/?/, "");
-  if (!hash.startsWith("record/")) state.listHash = location.hash || "#/";
+  state.pageHash = location.hash || "#/";
+  if (!hash.startsWith("record/")) state.listHash = state.pageHash;
   if (hash === "record/new") showEditor(null, null);
   else if (/^record\/new\/\d+$/.test(hash)) showEditor(null, Number(hash.split("/")[2]));
   else if (/^record\/\d+$/.test(hash)) showEditor(Number(hash.split("/")[1]), null);
@@ -446,18 +458,46 @@ function route() {
 
 // The open form with unsaved edits, if there is one.
 function unsavedView() {
-  if (state.dirty && !$("view-editor").classList.contains("hidden")) {
+  if (!$("view-editor").classList.contains("hidden") &&
+      (state.dirty || unfinishedDates("record-form").length)) {
     return { hash: state.editorHash, save: saveRecord };
   }
-  if (state.profileDirty && !$("view-patient").classList.contains("hidden")) {
+  if (!$("view-patient").classList.contains("hidden") && state.profilePatient &&
+      (state.profileDirty || unfinishedDates("patient-form").length)) {
     return { hash: "#/patient/" + state.profilePatient.id, save: savePatientProfile };
   }
   return null;
 }
 
+// A date with parts missing reads as empty, so it would be dropped without a word.
+function unfinishedDates(formId) {
+  return [...$(formId).querySelectorAll('input[type="date"], input[type="datetime-local"]')]
+    .filter((input) => input.validity.badInput && input.offsetParent);
+}
+
+function datesFinished(formId) {
+  const [input] = unfinishedDates(formId);
+  if (!input) return true;
+  toast(input.type === "date" ? "Finish this date, or clear it, before saving."
+    : "Finish this date and time, or clear it, before saving.", true);
+  input.focus();
+  return false;
+}
+
+// One save at a time; pressing Save again, or leaving, waits for the same one.
+function trackSave(save) {
+  if (!state.savePromise) {
+    state.savePromise = save().finally(() => { state.savePromise = null; });
+  }
+  return state.savePromise;
+}
+
 // Asks before unsaved edits are lost. Resolves true when it is safe to leave.
-async function confirmLeave(view) {
+async function confirmLeave() {
   if ($("dlg-confirm").open) return false;
+  if (state.savePromise) await state.savePromise;
+  const view = unsavedView();
+  if (!view) return true;
   const answer = await confirmDialog(
     "Save your changes first?", "This page has changes that are not saved.",
     "Save and leave", false, "Discard changes",
@@ -466,6 +506,9 @@ async function confirmLeave(view) {
   if (answer === true && !(await view.save())) return false;
   state.dirty = false;
   state.profileDirty = false;
+  for (const id of ["record-form", "patient-form"]) {
+    for (const input of unfinishedDates(id)) input.value = "";
+  }
   return true;
 }
 
@@ -475,19 +518,18 @@ function go(hash) {
 }
 
 async function navigate(hash) {
-  const view = unsavedView();
-  if (view && !(await confirmLeave(view))) return;
-  go(hash);
+  if (await confirmLeave()) go(hash);
 }
 
 // Back, Forward and typed addresses arrive here with the address already changed.
 async function onHashChange() {
   const view = unsavedView();
-  if (!view) { route(); return; }
+  if (!view && !state.savePromise) { route(); return; }
   const target = location.hash || "#/";
-  if (target === view.hash) return;
-  history.replaceState(null, "", view.hash);
-  if (state.user && (await confirmLeave(view))) go(target);
+  const here = view ? view.hash : state.pageHash;
+  if (target === here) return;
+  history.replaceState(null, "", here);
+  if (state.user && (await confirmLeave())) go(target);
 }
 
 /* ---------- Home view ---------- */
@@ -836,8 +878,18 @@ async function fetchPossiblyDeleted(path) {
   }
 }
 
+function setProfileDisabled(disabled) {
+  for (const key of PATIENT_FIELDS) $("pp-" + key).disabled = disabled;
+  $("btn-save-patient").disabled = disabled;
+  $("btn-new-for-patient").disabled = disabled;
+}
+
 async function showPatientProfile(patientId) {
   showView("view-patient");
+  const seq = state.viewSeq;
+  state.profilePatient = null;
+  setProfileDisabled(true);
+  for (const key of PATIENT_FIELDS) $("pp-" + key).value = "";
   $("patient-title").textContent = "Patient";
   $("patient-save-status").textContent = "";
   $("patient-visits").replaceChildren();
@@ -850,7 +902,9 @@ async function showPatientProfile(patientId) {
     patient = await fetchPossiblyDeleted("/api/patients/" + patientId);
     const deleted = Boolean(patient.deleted_at);
     records = await api("/api/patients/" + patientId + "/records" + (deleted ? "?include_deleted=true" : ""));
+    if (seq !== state.viewSeq) return;
   } catch (err) {
+    if (seq !== state.viewSeq) return;
     toast("Could not open patient: " + err.message, true);
     navigate("#/patients");
     return;
@@ -858,12 +912,8 @@ async function showPatientProfile(patientId) {
   state.profilePatient = patient;
   const deleted = Boolean(patient.deleted_at);
   $("patient-title").textContent = patient.name;
-  for (const key of PATIENT_FIELDS) {
-    $("pp-" + key).value = patient[key] || "";
-    $("pp-" + key).disabled = deleted;
-  }
-  $("btn-save-patient").disabled = deleted;
-  $("btn-new-for-patient").disabled = deleted;
+  for (const key of PATIENT_FIELDS) setFieldValue("pp-" + key, patient[key]);
+  setProfileDisabled(deleted);
   if (deleted) {
     $("patient-deleted-banner").textContent =
       "This patient was deleted on " + fmtDateTime(patient.deleted_at) + ". The profile is read-only until restored.";
@@ -893,9 +943,11 @@ async function showPatientProfile(patientId) {
 
 const PATIENT_FIELDS = ["name", "sex", "dob", "chronic_conditions", "past_history"];
 
-async function savePatientProfile() {
+const savePatientProfile = () => trackSave(doSavePatientProfile);
+
+async function doSavePatientProfile() {
   const patient = state.profilePatient;
-  if (!patient) return false;
+  if (!patient || patient.deleted_at) return false;
   const json = {};
   for (const key of PATIENT_FIELDS) json[key] = $("pp-" + key).value.trim() || null;
   if (!json.name) {
@@ -903,24 +955,28 @@ async function savePatientProfile() {
     $("pp-name").focus();
     return false;
   }
+  if (!datesFinished("patient-form")) return false;
+  const seq = state.viewSeq;
+  const edits = state.profileEdits;
   $("btn-save-patient").disabled = true;
   $("patient-save-status").textContent = "Saving…";
   try {
     const updated = await api("/api/patients/" + patient.id, {
       method: "PUT", json,
     });
+    toast("Details saved");
+    if (seq !== state.viewSeq) return true;
     state.profilePatient = updated;
     $("patient-title").textContent = updated.name;
-    state.profileDirty = false;
-    $("patient-save-status").textContent = "Saved";
-    toast("Details saved");
+    state.profileDirty = state.profileEdits !== edits;
+    $("patient-save-status").textContent = state.profileDirty ? "Unsaved changes" : "Saved";
     return true;
   } catch (err) {
     $("patient-save-status").textContent = "Not saved";
     toast("Save failed: " + err.message, true);
     return false;
   } finally {
-    $("btn-save-patient").disabled = false;
+    if (seq === state.viewSeq) $("btn-save-patient").disabled = false;
   }
 }
 
@@ -983,7 +1039,7 @@ function addTxRow(containerId, values) {
       type: "text", "data-tx": key, "aria-label": label, placeholder: label,
       value: (values && values[key]) || "",
       list: TX_PRESET_LISTS[key] || null,
-      oninput: markDirty,
+      oninput: () => { markDirty(); renderDoseCheck(); },
     }));
   }
   row.append(el("button", {
@@ -1072,10 +1128,17 @@ function lockPatient(patient) {
 }
 
 function unlockPatient() {
+  const previous = state.patient;
   state.patient = null;
   $("patient-locked").classList.add("hidden");
   $("patient-editor").classList.remove("hidden");
+  $("btn-keep-patient").classList.toggle("hidden", !previous);
+  if (previous) {
+    $("btn-keep-patient").textContent = "Keep " + previous.name;
+    $("btn-keep-patient").onclick = () => { lockPatient(previous); fillAge(); };
+  }
   $("p-name").focus();
+  fillAge(); // the age filled in was the previous child's
   markDirty();
 }
 
@@ -1091,6 +1154,8 @@ const suggestPatients = debounce(async () => {
   try {
     patients = await api("/api/patients?q=" + encodeURIComponent(q));
   } catch (_) { hideSuggestions(); return; }
+  // The list belongs to a name still being typed, not to one already left.
+  if (state.patient || $("p-name").value.trim() !== q || document.activeElement !== $("p-name")) return;
   if (!patients.length) { hideSuggestions(); return; }
   box.replaceChildren(...patients.slice(0, 8).map((p) =>
     el("button", { type: "button", onclick: () => { lockPatient(p); fillAge(); markDirty(); } },
@@ -1121,6 +1186,18 @@ function markDirty() {
   scheduleMatch();
 }
 
+// Older records can hold a choice the list no longer offers; show it rather than lose it.
+function setFieldValue(id, value) {
+  const field = $(id);
+  if (field.tagName === "SELECT") {
+    field.querySelectorAll("[data-kept]").forEach((option) => option.remove());
+    if (value && ![...field.options].some((option) => option.value === value)) {
+      field.append(el("option", { value, text: value, "data-kept": "" }));
+    }
+  }
+  field.value = value || "";
+}
+
 function setFormReadOnly(readOnly) {
   $("record-form").querySelectorAll("input, select, textarea, button").forEach((node) => {
     node.disabled = readOnly;
@@ -1130,12 +1207,18 @@ function setFormReadOnly(readOnly) {
 
 function updateEditorAdminButtons() {
   const saved = state.recordId !== null;
+  $("btn-change-patient").classList.toggle("hidden", saved); // a saved record stays with its patient
   $("btn-delete-record").classList.toggle("hidden", !(isAdmin() && saved && !state.recordDeleted));
   $("btn-restore-record").classList.toggle("hidden", !(isAdmin() && saved && state.recordDeleted));
 }
 
 function clearForm() {
   hideDraftPanel();
+  state.patient = null;
+  state.recordLoading = false;
+  state.matchRequestSeq += 1;
+  $("pl-name").textContent = "";
+  $("pl-meta").textContent = "";
   state.dxCodes = [];
   state.copiedDoses = [];
   state.dosesCheckedAt = null;
@@ -1148,7 +1231,7 @@ function clearForm() {
   setFormReadOnly(false);
   state.recordDeleted = false;
   $("record-deleted-banner").classList.add("hidden");
-  for (const key of SCALAR_FIELDS) $("f-" + key).value = "";
+  for (const key of SCALAR_FIELDS) setFieldValue("f-" + key, "");
   for (const key of DATE_FIELDS) $("f-" + key).value = "";
   for (const key of SIGN_FIELDS) $("f-" + key).checked = false;
   $("f-status").value = "draft";
@@ -1167,8 +1250,14 @@ function clearForm() {
   $("p-name").classList.remove("input-invalid");
 }
 
+function setRecordLoading(loading) {
+  state.recordLoading = loading;
+  setFormReadOnly(loading);
+}
+
 async function showEditor(recordId, patientId) {
   showView("view-editor");
+  const seq = state.viewSeq;
   clearForm();
   state.recordId = recordId;
   state.editorHash = location.hash;
@@ -1181,12 +1270,18 @@ async function showEditor(recordId, patientId) {
     unlockPatient();
     if (patientId) {
       // "New discharge for this patient": lock and prefill from the profile.
+      setRecordLoading(true);
+      let patient = null;
       try {
-        const patient = await api("/api/patients/" + patientId);
+        patient = await api("/api/patients/" + patientId);
+      } catch (err) {
+        if (seq === state.viewSeq) toast("Could not load patient: " + err.message, true);
+      }
+      if (seq !== state.viewSeq) return;
+      setRecordLoading(false);
+      if (patient) {
         lockPatient(patient);
         $("editor-title").textContent = "New discharge · " + patient.name;
-      } catch (err) {
-        toast("Could not load patient: " + err.message, true);
       }
     }
     state.dirty = false;
@@ -1195,18 +1290,23 @@ async function showEditor(recordId, patientId) {
     return;
   }
 
+  $("editor-title").textContent = "Discharge record";
   setSaveStatus("Loading…");
+  setRecordLoading(true);
   let record;
   try {
     record = await fetchPossiblyDeleted("/api/records/" + recordId);
+    if (seq !== state.viewSeq) return;
   } catch (err) {
+    if (seq !== state.viewSeq) return;
     toast("Could not open record: " + err.message, true);
     navigate("#/");
     return;
   }
+  setRecordLoading(false);
   $("editor-title").textContent = record.patient.name;
   lockPatient(record.patient);
-  for (const key of SCALAR_FIELDS) $("f-" + key).value = record[key] || "";
+  for (const key of SCALAR_FIELDS) setFieldValue("f-" + key, record[key]);
   for (const key of SIGN_FIELDS) $("f-" + key).checked = record[key] === "yes";
   state.dxCodes = (record.diagnosis_codes || []).map((c) => ({ code: c.code, title: c.title }));
   renderDxChips();
@@ -1236,9 +1336,10 @@ async function showEditor(recordId, patientId) {
 }
 
 async function prefillDoctor() {
+  const seq = state.viewSeq;
   try {
     const clinic = await api("/api/clinic");
-    if (clinic.doctor_name && !$("f-doctor_name").value) {
+    if (seq === state.viewSeq && clinic.doctor_name && !$("f-doctor_name").value) {
       $("f-doctor_name").value = clinic.doctor_name;
     }
   } catch (_) { /* optional prefill only */ }
@@ -1293,20 +1394,24 @@ async function ensurePatient() {
 }
 
 // Resolves true once the record is saved.
-async function saveRecord() {
-  if (state.saving || state.recordDeleted) return false;
+const saveRecord = () => trackSave(doSaveRecord);
+
+async function doSaveRecord() {
+  if (state.recordLoading || state.recordDeleted) return false;
+  if (!datesFinished("record-form")) return false;
   const unnamed = firstUnnamedTxRow();
   if (unnamed) {
     toast("One medicine line has no medicine name. Add the name or remove the line.", true);
     unnamed.querySelector("input").focus();
     return false;
   }
-  state.saving = true;
+  const seq = state.viewSeq;
   $("btn-save").disabled = true;
   setSaveStatus("Saving…");
   try {
     const existingPatient = Boolean(state.patient);
     const patient = await ensurePatient();
+    if (seq !== state.viewSeq) return false;
     const payload = collectRecordPayload();
     const editSeq = state.editSeq;
     let record;
@@ -1316,12 +1421,15 @@ async function saveRecord() {
         setSaveStatus("Not saved");
         return false;
       }
+      if (seq !== state.viewSeq) return false;
       record = await api("/api/records", { json: payload });
+      if (seq !== state.viewSeq) { toast("Record saved"); return true; }
       state.recordId = record.id;
-      state.editorHash = "#/record/" + record.id;
+      state.editorHash = state.pageHash = "#/record/" + record.id;
       history.replaceState(null, "", state.editorHash);
     } else {
       record = await api("/api/records/" + state.recordId, { method: "PUT", json: payload });
+      if (seq !== state.viewSeq) { toast("Record saved"); return true; }
     }
     $("editor-title").textContent = record.patient.name;
     updateStatusChip();
@@ -1331,18 +1439,19 @@ async function saveRecord() {
     toast("Record saved");
     return true;
   } catch (err) {
-    setSaveStatus(err.status === 401 ? "Sign in to save" : "Not saved");
+    if (seq === state.viewSeq) setSaveStatus(err.status === 401 ? "Sign in to save" : "Not saved");
     toast("Save failed: " + err.message, true);
     return false;
   } finally {
-    state.saving = false;
-    $("btn-save").disabled = false;
+    if (seq === state.viewSeq) $("btn-save").disabled = false;
   }
 }
 
 // Print always prints what is on screen: unsaved edits are saved first.
 async function printRecord() {
-  if (state.recordDeleted || state.saving) return;
+  if (state.recordDeleted || state.recordLoading) return;
+  if (state.savePromise) await state.savePromise;
+  if (!datesFinished("record-form")) return;
   let finalising = false;
   if ($("f-status").value === "draft") {
     const answer = await confirmDialog(
@@ -1458,22 +1567,22 @@ function removeDxCode(code) {
 // once the server has built its code vectors (a one-off, minutes).
 async function refreshCodeSuggestions() {
   const box = $("dx-suggest");
-  if (state.recordDeleted) { box.replaceChildren(); return; }
+  if (state.recordDeleted) { box.replaceChildren(); return []; }
   const typed = $("dx-code-search").value.trim();
   const query = typed || $("f-diagnosis").value.trim();
   const seq = ++state.codeSeq;
-  if (query.length < 2) { box.replaceChildren(); return; }
+  if (query.length < 2) { box.replaceChildren(); return []; }
   let body;
   try {
     body = await api("/api/codes/suggest?" + new URLSearchParams({ q: query, limit: "8" }));
   } catch (err) {
-    if (seq !== state.codeSeq) return;
+    if (seq !== state.codeSeq) return [];
     box.replaceChildren(el("div", { class: "dx-note", text: "Code suggestions unavailable: " + err.message }));
-    return;
+    return [];
   }
-  if (seq !== state.codeSeq) return;
   const chosen = new Set(state.dxCodes.map((c) => c.code));
   const items = body.items.filter((i) => !chosen.has(i.code)).slice(0, typed ? 8 : 5);
+  if (seq !== state.codeSeq) return items; // for the text asked about; a newer list is on screen
   const nodes = items.map((i) => el("button", {
     type: "button", class: "dx-option",
     title: "Add " + i.code + " to this record",
@@ -1494,6 +1603,24 @@ async function refreshCodeSuggestions() {
     nodes.push(el("div", { class: "dx-note", text: "No " + st.code_set + " code matches “" + typed + "”." }));
   }
   box.replaceChildren(...nodes);
+  return items;
+}
+
+// Enter in the code box: the exact code when a code was typed, otherwise the
+// best match for the words. Always for the text in the box, never an older list.
+async function addTypedCode() {
+  const box = $("dx-code-search");
+  const typed = box.value.trim();
+  if (!typed) return;
+  const viewSeq = state.viewSeq;
+  const items = await refreshCodeSuggestions();
+  if (viewSeq !== state.viewSeq || box.value.trim() !== typed) return;
+  const bare = (code) => code.replace(".", "").toUpperCase();
+  const isCode = /^[a-z]\d[0-9a-z](\.?[0-9a-z]{1,4})?$/i.test(typed);
+  const pick = isCode ? items.find((i) => bare(i.code) === bare(typed)) : items[0];
+  if (!pick) return;
+  box.value = "";
+  addDxCode(pick);
 }
 
 const scheduleCodeSuggestions = debounce(refreshCodeSuggestions, 400);
@@ -1615,6 +1742,7 @@ function toggleMatchPanel() {
     $("editor-layout").classList.remove("has-panel");
   } else {
     state.lastMatchKey = ""; // force a re-fetch now that it's visible again
+    state.matchAvailable = true; // and try again if it was unavailable
     runMatch();
   }
 }
@@ -1649,12 +1777,12 @@ async function runMatch() {
     });
   } catch (err) {
     if (requestId !== state.matchRequestSeq) return; // superseded by a newer request
-    if (err.status === 503) {
-      state.matchAvailable = false;
-      wrap.classList.remove("hidden");
-      $("editor-layout").classList.add("has-panel");
-      list.replaceChildren(el("div", { class: "muted", text: "Similar-case search is unavailable: " + err.message }));
-    }
+    if (err.status === 401) return;
+    if (err.status === 503) state.matchAvailable = false;
+    state.lastMatchKey = "";
+    wrap.classList.remove("hidden");
+    $("editor-layout").classList.add("has-panel");
+    list.replaceChildren(el("div", { class: "muted", text: "Similar-case search is unavailable: " + err.message }));
     return;
   }
   if (requestId !== state.matchRequestSeq) return; // superseded by a newer request
@@ -1709,8 +1837,7 @@ function copyTreatment(record) {
   const container = $("tx-discharge");
   const rows = container.querySelectorAll(".tx-row:not(.tx-header-row)");
   if (rows.length === 1) {
-    const drug = rows[0].querySelector('input[data-tx="drug"]');
-    if (drug && !drug.value.trim()) rows[0].remove();
+    if ([...rows[0].querySelectorAll("input")].every((input) => !input.value.trim())) rows[0].remove();
   }
   const added = [];
   for (const item of discharge) {
@@ -2044,9 +2171,8 @@ function startApp() {
   });
   $("dx-code-search").addEventListener("keydown", (e) => {
     if (e.key !== "Enter") return;
-    e.preventDefault();  // Enter adds the first suggestion, not a form submit
-    const first = $("dx-suggest").querySelector(".dx-option");
-    if (first) first.click();
+    e.preventDefault(); // not a form submit
+    addTypedCode();
   });
   $("btn-draft-use").addEventListener("click", useDraft);
   $("btn-draft-discard").addEventListener("click", hideDraftPanel);
@@ -2087,6 +2213,7 @@ function startApp() {
   });
   $("btn-save-patient").addEventListener("click", savePatientProfile);
   $("patient-form").addEventListener("input", () => {
+    state.profileEdits += 1;
     state.profileDirty = true;
     $("patient-save-status").textContent = "Unsaved changes";
   });
@@ -2134,9 +2261,12 @@ function startApp() {
 
   document.addEventListener("keydown", (e) => {
     if (e.key === "Escape") $("user-menu").open = false;
-    if ((e.ctrlKey || e.metaKey) && e.key === "s" && !$("view-editor").classList.contains("hidden")) {
+    if ((e.ctrlKey || e.metaKey) && !e.altKey && e.key.toLowerCase() === "s") {
+      const save = !$("view-editor").classList.contains("hidden") ? saveRecord
+        : !$("view-patient").classList.contains("hidden") ? savePatientProfile : null;
+      if (!save) return;
       e.preventDefault();
-      if ($("login-overlay").classList.contains("hidden")) saveRecord();
+      if ($("login-overlay").classList.contains("hidden") && !document.querySelector("dialog[open]")) save();
     }
   });
 
