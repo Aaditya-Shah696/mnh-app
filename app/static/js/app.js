@@ -89,9 +89,11 @@ function debounce(fn, ms) {
 
 function toast(message, isError) {
   const host = $("toast-host");
-  const node = el("div", { class: "toast" + (isError ? " toast-error" : ""), text: message });
+  const node = el("div", {
+    class: "toast" + (isError ? " toast-error" : ""), role: isError ? "alert" : "status", text: message,
+  });
   host.append(node);
-  setTimeout(() => node.remove(), isError ? 5200 : 2600);
+  setTimeout(() => node.remove(), isError ? Math.max(5200, message.length * 70) : 2600);
 }
 
 function fmtDate(iso) {
@@ -99,7 +101,7 @@ function fmtDate(iso) {
   // A bare date would be read as UTC, which is the day before in the Americas.
   const d = new Date(iso.length === 10 ? iso + "T00:00" : iso);
   if (Number.isNaN(d.getTime())) return "";
-  return d.toLocaleDateString(undefined, { day: "2-digit", month: "short", year: "numeric" });
+  return d.toLocaleDateString("en-GB", { day: "2-digit", month: "short", year: "numeric" }); // as on the printed card
 }
 
 // Server timestamps are naive UTC ("2026-09-13T10:22:01"); mark them so the
@@ -108,8 +110,7 @@ function fmtDateTime(iso) {
   if (!iso) return "";
   const d = new Date(/[zZ]|[+-]\d\d:\d\d$/.test(iso) ? iso : iso + "Z");
   if (Number.isNaN(d.getTime())) return "";
-  return d.toLocaleDateString(undefined, { day: "2-digit", month: "short", year: "numeric" }) +
-    " " + d.toLocaleTimeString(undefined, { hour: "2-digit", minute: "2-digit" });
+  return fmtDate(d) + ", " + d.toLocaleTimeString("en-US", { hour: "2-digit", minute: "2-digit" });
 }
 
 function showError(id, message) {
@@ -118,13 +119,20 @@ function showError(id, message) {
   node.classList.toggle("hidden", !message);
 }
 
+// A disabled button drops the keyboard focus; hand it back once the work is done.
+function returnFocus(node) {
+  if (node && node.isConnected && !node.disabled && document.activeElement === document.body) node.focus();
+}
+
 async function withBusy(button, task) {
   if (!button || button.disabled) return undefined;
+  const focused = document.activeElement;
   button.disabled = true;
   try {
     return await task();
   } finally {
     button.disabled = false;
+    returnFocus(focused);
   }
 }
 
@@ -143,6 +151,18 @@ async function guardedSubmit(form, task) {
 
 /* ---------- API ---------- */
 
+// "body.treatment_items.0.drug: String should have…" in the words on the screen.
+function validationMessage(problem) {
+  const key = String((problem.loc || []).filter((part) => typeof part === "string").pop() || "");
+  const column = TX_COLUMNS.find(([name]) => name === key);
+  const label = document.querySelector('label[for="f-' + key + '"], label[for="pp-' + key + '"]');
+  const name = column ? column[1] : label ? label.textContent.trim() : key.replace(/_/g, " ");
+  const longest = /at most (\d+) character/.exec(problem.msg);
+  const text = longest ? "use " + longest[1] + " characters or fewer"
+    : problem.msg.replace(/^Value error, /, "");
+  return (name ? name[0].toUpperCase() + name.slice(1) + ": " : "") + text;
+}
+
 async function api(path, options) {
   const opts = options || {};
   if (opts.json !== undefined) {
@@ -151,15 +171,19 @@ async function api(path, options) {
     opts.body = JSON.stringify(opts.json);
     delete opts.json;
   }
-  const res = await fetch(path, opts);
+  let res;
+  try {
+    res = await fetch(path, opts);
+  } catch (_) {
+    throw new Error("The server could not be reached. Check the internet connection and try again.");
+  }
   if (!res.ok) {
     let detail = res.statusText;
     try {
       const data = await res.json();
       if (typeof data.detail === "string") detail = data.detail;
       else if (Array.isArray(data.detail) && data.detail[0]) {
-        const d0 = data.detail[0];
-        detail = (d0.loc ? d0.loc.join(".") + ": " : "") + d0.msg;
+        detail = validationMessage(data.detail[0]);
       }
     } catch (_) { /* keep statusText */ }
     if (res.status === 401 && !path.startsWith("/api/auth/login")) {
@@ -179,6 +203,7 @@ async function api(path, options) {
 const state = {
   user: null,           // logged-in user from /api/auth/me
   previousUser: null,
+  focusBeforeLogin: null, // where to return after signing back in
   booted: false,        // app views wired up (once, after first login)
   recordId: null,       // saved record id, null = unsaved new record
   viewSeq: 0,           // counts page changes, so a late response never fills the wrong page
@@ -202,6 +227,7 @@ const state = {
   matchPanelCollapsed: localStorage.getItem("mnh:matchPanelCollapsed") === "1",
   audit: { shown: 0, nextBeforeId: null, params: {}, loading: false, seq: 0 },
   draft: { enabled: false, busy: false, seq: 0, result: null }, // AI course-in-hospital draft
+  patientSeq: 0,        // guards the patient list the same way
   followUpSeq: 0,       // guards the follow-up list the same way
   listSeq: 0,           // guards the home list against out-of-order search responses
   dxCodes: [],          // ICD-10-CM codes chosen for this record: [{code, title}]
@@ -247,7 +273,9 @@ function setBackgroundInert(inert) {
 
 function showLogin(resume) {
   document.querySelectorAll("dialog[open]").forEach((dlg) => dlg.close());
+  state.focusBeforeLogin = resume ? document.activeElement : null;
   $("login-resume").classList.toggle("hidden", !resume);
+  $("login-resume-work").classList.toggle("hidden", !(resume && unsavedView()));
   showError("login-error", "");
   $("login-password").value = "";
   if (!resume) {
@@ -267,6 +295,13 @@ function hideLogin() {
   setBackgroundInert(false);
   $("appbar").classList.remove("hidden");
   $("page").classList.remove("hidden");
+  returnFocusAfterLogin();
+}
+
+function returnFocusAfterLogin() {
+  const node = state.focusBeforeLogin;
+  state.focusBeforeLogin = null;
+  if (node && node.isConnected && node !== document.body) node.focus();
 }
 
 function handleUnauthenticated() {
@@ -438,6 +473,10 @@ function showView(id) {
   mark("nav-users", id === "view-users");
   mark("nav-audit", id === "view-audit");
   window.scrollTo(0, 0);
+  // Keyboard and screen-reader users start at the new page's title.
+  const title = $(id).querySelector("h1");
+  title.tabIndex = -1;
+  title.focus({ preventScroll: true });
 }
 
 function route() {
@@ -544,15 +583,15 @@ async function loadBackupStatus() {
   try {
     const status = await api("/api/backup/status");
     $("backup-status").textContent = status.last_backup
-      ? "Last automatic backup: " + fmtDate(status.last_backup) + ", " +
-        new Date(status.last_backup).toLocaleTimeString(undefined,
-          { hour: "2-digit", minute: "2-digit" }) +
+      ? "Last automatic backup: " + fmtDateTime(status.last_backup) +
         " (" + status.backup_count + " kept)"
       : "No backup yet. The first automatic backup runs shortly after the app starts.";
   } catch (_) {
     $("backup-status").textContent = "";
   }
 }
+
+const visitDate = (r) => fmtDate(r.discharge_date || r.admission_date) || "No date";
 
 function restoreButton(label, onclick) {
   return el("span", { class: "r-actions" },
@@ -621,7 +660,7 @@ async function loadSearchResults(query, seq) {
         text: SEARCH_SECTION_LABELS[hit.section] || hit.section,
         title: hit.keyword ? "Matched the words you typed here" : "Related in meaning to your search",
       }),
-      el("span", { class: "r-date", text: fmtDate(r.discharge_date || r.admission_date || r.updated_at) }),
+      el("span", { class: "r-date", text: visitDate(r) }),
       hit.snippet.length ? snippetEl(hit.snippet) : null,
     );
     row.classList.add("is-hit");
@@ -689,14 +728,19 @@ async function loadRecordList(query) {
         ? restoreButton("Restore", () => restoreRecord(r.id))
         : el("span", { class: "r-chip" },
             r.status === "draft" ? iconLabel("draft", "Draft", "is-draft") : null),
-      el("span", { class: "r-date", text: fmtDate(r.discharge_date || r.admission_date || r.updated_at) }),
+      el("span", { class: "r-date", text: visitDate(r) }),
     )
   ));
   if (records.length < state.listLimit) return;
   list.append(state.listLimit < 200
     ? el("div", { class: "table-footer" }, el("button", {
         class: "btn-ghost", type: "button",
-        onclick: () => { state.listLimit = state.listLimit < 100 ? 100 : 200; loadRecordList(query); },
+        onclick: async () => {
+          state.listLimit = state.listLimit < 100 ? 100 : 200;
+          await loadRecordList(query);
+          const row = list.children[records.length]; // the first of the new ones
+          if (row) (row.matches("button") ? row : row.querySelector("button")).focus();
+        },
       }, "Show more"))
     : el("div", { class: "table-footer muted", text: "Showing the latest 200. Search to find older records." }));
 }
@@ -710,6 +754,7 @@ async function showPatients() {
 
 async function loadPatientList(query) {
   const list = $("patients-list");
+  const seq = ++state.patientSeq;
   const showDeleted = isAdmin() && $("patients-show-deleted").checked;
   list.replaceChildren(
     ...Array.from({ length: 4 }, () => el("div", { class: "skeleton-row" }))
@@ -722,7 +767,9 @@ async function loadPatientList(query) {
     if (showDeleted) params.set("deleted", "true");
     const qs = params.toString();
     patients = await api("/api/patients" + (qs ? "?" + qs : ""));
+    if (seq !== state.patientSeq) return;
   } catch (err) {
+    if (seq !== state.patientSeq) return;
     list.replaceChildren(el("div", { class: "empty-state" },
       el("div", { class: "e-title", text: "Could not load patients" }),
       el("div", { text: err.message })));
@@ -751,6 +798,9 @@ async function loadPatientList(query) {
       p.deleted_at ? restoreButton("Restore", () => restorePatient(p.id)) : null,
     )
   ));
+  if (patients.length === 200) {
+    list.append(el("div", { class: "table-footer muted", text: "Showing 200 patients. Search to find others." }));
+  }
 }
 
 /* ---------- Follow-ups ---------- */
@@ -804,7 +854,11 @@ async function loadFollowUps() {
     if (!shown || rows.length <= shown) return;
     const rest = el("div", { class: "table-footer" }, el("button", {
       class: "btn-ghost", type: "button",
-      onclick: () => rest.replaceWith(...rows.slice(shown).map(followUpRow)),
+      onclick: () => {
+        const more = rows.slice(shown).map(followUpRow);
+        rest.replaceWith(...more);
+        more[0].querySelector("button").focus();
+      },
     }, "Show " + (rows.length - shown) + " more overdue"));
     nodes.push(rest);
   };
@@ -933,7 +987,7 @@ async function showPatientProfile(patientId) {
       class: "record-row" + (r.deleted_at ? " is-deleted" : ""), type: "button",
       onclick: () => navigate("#/record/" + r.id),
     },
-      el("span", { class: "r-name", text: fmtDate(r.discharge_date || r.admission_date || r.updated_at) }),
+      el("span", { class: "r-name", text: visitDate(r) }),
       el("span", { class: "r-dx", text: r.diagnosis || "No diagnosis recorded" }),
       r.deleted_at ? iconLabel("trash", "Deleted", "is-deleted")
         : r.status === "draft" ? iconLabel("draft", "Draft", "is-draft") : null,
@@ -958,6 +1012,7 @@ async function doSavePatientProfile() {
   if (!datesFinished("patient-form")) return false;
   const seq = state.viewSeq;
   const edits = state.profileEdits;
+  const focused = document.activeElement;
   $("btn-save-patient").disabled = true;
   $("patient-save-status").textContent = "Saving…";
   try {
@@ -976,7 +1031,10 @@ async function doSavePatientProfile() {
     toast("Save failed: " + err.message, true);
     return false;
   } finally {
-    if (seq === state.viewSeq) $("btn-save-patient").disabled = false;
+    if (seq === state.viewSeq) {
+      $("btn-save-patient").disabled = false;
+      returnFocus(focused);
+    }
   }
 }
 
@@ -1020,6 +1078,9 @@ const TX_COLUMNS = [
   ["instructions", "Instructions"],
 ];
 
+// Longest text the server accepts in each box.
+const TX_MAX = { drug: 200, dose: 60, route: 30, frequency: 60, duration: 60, instructions: 300 };
+
 function txHeaderRow() {
   const row = el("div", { class: "tx-row tx-header-row" });
   for (const [, label] of TX_COLUMNS) row.append(el("span", { class: "tx-head", text: label }));
@@ -1036,16 +1097,23 @@ function addTxRow(containerId, values) {
   };
   for (const [key, label] of TX_COLUMNS) {
     row.append(el("input", {
-      type: "text", "data-tx": key, "aria-label": label, placeholder: label,
+      type: "text", "data-tx": key, "aria-label": label, placeholder: label, maxlength: TX_MAX[key],
       value: (values && values[key]) || "",
       list: TX_PRESET_LISTS[key] || null,
-      oninput: () => { markDirty(); renderDoseCheck(); },
+      title: (values && values[key]) || null, // readable in full when the box is narrow
+      oninput: (e) => { e.target.title = e.target.value; markDirty(); renderDoseCheck(); },
     }));
   }
   row.append(el("button", {
     class: "btn-danger-ghost btn-icon", type: "button", title: "Remove line",
     "aria-label": "Remove line",
-    onclick: () => { row.remove(); renderDoseCheck(); markDirty(); },
+    onclick: () => {
+      const next = row.nextElementSibling;
+      row.remove();
+      (next ? next.querySelector("input") : container.nextElementSibling).focus();
+      renderDoseCheck();
+      markDirty();
+    },
   }, iconEl("trash")));
   row.addEventListener("keydown", (e) => {
     if (e.key !== "Enter" || e.target.tagName !== "INPUT") return;
@@ -1246,8 +1314,13 @@ function clearForm() {
   $("match-panel-wrap").classList.add("hidden");
   $("editor-layout").classList.remove("has-panel");
   state.lastMatchKey = "";
+  clearNameError();
+}
+
+function clearNameError() {
   $("err-p-name").classList.add("hidden");
   $("p-name").classList.remove("input-invalid");
+  $("p-name").removeAttribute("aria-invalid");
 }
 
 function setRecordLoading(loading) {
@@ -1377,11 +1450,11 @@ async function ensurePatient() {
     $("err-p-name").textContent = "Enter the patient's name before saving.";
     $("err-p-name").classList.remove("hidden");
     $("p-name").classList.add("input-invalid");
+    $("p-name").setAttribute("aria-invalid", "true");
     $("p-name").focus();
     throw new Error("Patient name is required");
   }
-  $("err-p-name").classList.add("hidden");
-  $("p-name").classList.remove("input-invalid");
+  clearNameError();
   const patient = await api("/api/patients", {
     json: {
       name,
@@ -1406,6 +1479,7 @@ async function doSaveRecord() {
     return false;
   }
   const seq = state.viewSeq;
+  const focused = document.activeElement;
   $("btn-save").disabled = true;
   setSaveStatus("Saving…");
   try {
@@ -1440,11 +1514,31 @@ async function doSaveRecord() {
     return true;
   } catch (err) {
     if (seq === state.viewSeq) setSaveStatus(err.status === 401 ? "Sign in to save" : "Not saved");
-    toast("Save failed: " + err.message, true);
+    toast("Not saved, but your changes are still on this page. " + err.message, true);
     return false;
   } finally {
-    if (seq === state.viewSeq) $("btn-save").disabled = false;
+    if (seq === state.viewSeq) {
+      $("btn-save").disabled = false;
+      returnFocus(focused);
+    }
   }
+}
+
+// The card's fonts cover English and common medical signs only.
+const UNPRINTABLE = /[\u0590-\u1CFF\u2E80-\uD7FF\uF900-\uFAFF]|\p{Emoji_Presentation}/u;
+
+function unprintableFields() {
+  const names = [];
+  const check = (name, text) => {
+    if (UNPRINTABLE.test(text) && !names.includes(name)) names.push(name);
+  };
+  check("Patient name", state.patient ? state.patient.name : $("p-name").value);
+  for (const key of SCALAR_FIELDS) {
+    const label = document.querySelector('label[for="f-' + key + '"]');
+    check(label ? label.textContent.trim() : key, $("f-" + key).value);
+  }
+  document.querySelectorAll("#record-form [data-tx]").forEach((input) => check("Medicines", input.value));
+  return names;
 }
 
 // Print always prints what is on screen: unsaved edits are saved first.
@@ -1452,6 +1546,13 @@ async function printRecord() {
   if (state.recordDeleted || state.recordLoading) return;
   if (state.savePromise) await state.savePromise;
   if (!datesFinished("record-form")) return;
+  const unprintable = unprintableFields();
+  if (unprintable.length && !(await confirmDialog(
+    "Some text will not print",
+    "The printed card can't show Hindi, Gujarati or Marathi letters, or emoji. They print as black boxes. " +
+      "Write these in English letters first: " + unprintable.join(", ") + ".",
+    "Print anyway",
+  ))) return;
   let finalising = false;
   if ($("f-status").value === "draft") {
     const answer = await confirmDialog(
@@ -1491,7 +1592,7 @@ async function confirmNotDuplicate(payload) {
   const NL = String.fromCharCode(10);
   const lines = check.candidates.slice(0, 3).map((c) => {
     const r = c.record;
-    const when = fmtDate(r.admission_date || r.discharge_date || r.updated_at) || "undated";
+    const when = fmtDate(r.admission_date || r.discharge_date) || "No date";
     const why = c.reasons.includes("same_admission_date") ? "admitted the same day" : "almost identical content";
     return "• " + when + ": " + (r.diagnosis || "no diagnosis") + " (" + why + ")";
   });
@@ -2079,7 +2180,7 @@ function auditParams() {
   if (username) p.username = username;
   if (action) p.action = action;
   if (entityType) p.entity_type = entityType;
-  if (entityId && /^\d+$/.test(entityId)) p.entity_id = entityId;
+  if (entityId) p.entity_id = entityId;
   if (since) p.since = new Date(since + "T00:00:00").toISOString();
   if (until) p.until = new Date(until + "T23:59:59.999").toISOString();
   return p;
@@ -2096,6 +2197,12 @@ async function loadAudit(reset) {
   const more = $("btn-audit-more");
   if (!reset && (state.audit.loading || state.audit.nextBeforeId === null)) return;
   if (reset) {
+    const id = $("audit-entity-id").value.trim();
+    if (id && !/^\d{1,15}$/.test(id)) {
+      toast("Entity # must be a number, such as 12.", true);
+      $("audit-entity-id").focus();
+      return;
+    }
     state.audit.seq += 1;
     state.audit.shown = 0;
     state.audit.nextBeforeId = null;
@@ -2112,8 +2219,13 @@ async function loadAudit(reset) {
   try {
     page = await api("/api/audit?" + params.toString());
   } catch (err) {
-    if (seq === state.audit.seq) {
+    if (seq !== state.audit.seq) return;
+    if (reset) {
       host.replaceChildren(el("div", { class: "empty-state", text: "Could not load audit log: " + err.message }));
+      $("audit-count").textContent = "";
+      more.classList.add("hidden");
+    } else {
+      toast("Could not load more: " + err.message, true);
     }
     return;
   } finally {
@@ -2226,8 +2338,10 @@ function startApp() {
   $("btn-add-discharge").addEventListener("click", () => { addTxRow("tx-discharge").querySelector("input").focus(); markDirty(); });
 
   $("p-name").addEventListener("input", () => { suggestPatients(); markDirty(); });
-  $("p-name").addEventListener("keydown", (e) => {
-    if (e.key === "Escape") hideSuggestions();
+  $("patient-suggestions").parentElement.addEventListener("keydown", (e) => {
+    if (e.key !== "Escape") return;
+    $("p-name").focus();
+    hideSuggestions();
   });
   $("patient-suggestions").parentElement.addEventListener("focusout", () => setTimeout(() => {
     if (!$("patient-suggestions").parentElement.contains(document.activeElement)) hideSuggestions();
@@ -2250,7 +2364,7 @@ function startApp() {
   $("btn-export-pdf").addEventListener("click", (e) => withBusy(e.currentTarget, printRecord));
 
   $("btn-add-user").addEventListener("click", () => openDialog("dlg-user", () => { $("u-role").value = "staff"; }));
-  $("btn-audit-apply").addEventListener("click", () => loadAudit(true));
+  $("audit-form").addEventListener("submit", (e) => { e.preventDefault(); loadAudit(true); });
   $("btn-audit-clear").addEventListener("click", () => {
     ["audit-username", "audit-entity-id", "audit-since", "audit-until"].forEach((id) => { $(id).value = ""; });
     $("audit-action").value = "";

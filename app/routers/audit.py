@@ -34,7 +34,7 @@ def list_audit(
     user_id: int | None = None,
     action: str | None = Query(default=None, max_length=40),
     entity_type: str | None = Query(default=None, max_length=20),
-    entity_id: int | None = None,
+    entity_id: int | None = Query(default=None, ge=0, lt=2**63),
     since: datetime | None = None,
     until: datetime | None = None,
     before_id: int | None = Query(default=None, ge=1),

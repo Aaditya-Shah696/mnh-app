@@ -195,3 +195,10 @@ def test_keyset_paging_never_duplicates_or_skips_while_events_arrive(client):
 
     last = _rows(client, action="patient.create", limit=500, before_id=snapshot[-1] + 1)
     assert last["next_before_id"] is None
+
+
+def test_audit_entity_number_too_large_is_refused(client):
+    """A number SQLite cannot hold is a clear 422, not a server error."""
+    assert client.get("/api/audit", params={"entity_id": 10**30}).status_code == 422
+    assert client.get("/api/audit", params={"entity_id": -1}).status_code == 422
+    assert client.get("/api/audit", params={"entity_id": 2**63 - 1}).json()["total"] == 0

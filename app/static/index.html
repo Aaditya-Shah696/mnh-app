@@ -5,6 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="color-scheme" content="light">
 <title>Discharge Records</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%2333716b'/%3E%3Cpath d='M16 8v16M8 16h16' stroke='white' stroke-width='4' stroke-linecap='round'/%3E%3C/svg%3E">
 <link rel="stylesheet" href="/static/css/app.css">
 </head>
 <body>
@@ -19,8 +20,8 @@
     </div>
     <h1 id="login-title">Sign in</h1>
     <p class="muted login-resume hidden" id="login-resume">
-      You were signed out after a period of inactivity. Your unsaved work is still
-      on the page; sign in and save again.
+      You were signed out after a period of inactivity.
+      <span id="login-resume-work">Your unsaved work is still on the page; sign in and save again.</span>
     </p>
     <div class="field">
       <label for="login-username">Username</label>
@@ -234,7 +235,7 @@
             <div class="field-grid">
               <div class="field col-6 patient-picker">
                 <label for="p-name">Full name</label>
-                <input type="text" id="p-name" autocomplete="off"
+                <input type="text" id="p-name" aria-describedby="err-p-name" maxlength="200" autocomplete="off"
                        placeholder="Start typing to find an existing patient">
                 <div class="patient-suggestions hidden" id="patient-suggestions"></div>
                 <span class="field-error hidden" id="err-p-name"></span>
@@ -264,7 +265,7 @@
           <div class="field-grid">
             <div class="field col-3">
               <label for="f-ipd_number">IPD number</label>
-              <input type="text" id="f-ipd_number">
+              <input type="text" id="f-ipd_number" maxlength="50">
             </div>
             <div class="field col-3">
               <label for="f-ward">Ward</label>
@@ -279,15 +280,15 @@
             </div>
             <div class="field col-2">
               <label for="f-age_at_admission">Age at admission</label>
-              <input type="text" id="f-age_at_admission" placeholder="e.g. 8 y or 6 m">
+              <input type="text" id="f-age_at_admission" maxlength="20" placeholder="e.g. 8 y or 6 m">
             </div>
             <div class="field col-2">
               <label for="f-weight">Weight</label>
-              <input type="text" id="f-weight" placeholder="e.g. 22 kg">
+              <input type="text" id="f-weight" maxlength="20" placeholder="e.g. 22 kg">
             </div>
             <div class="field col-2">
               <label for="f-height">Height</label>
-              <input type="text" id="f-height" placeholder="e.g. 118 cm">
+              <input type="text" id="f-height" maxlength="20" placeholder="e.g. 118 cm">
             </div>
             <div class="field col-6">
               <div class="label-row"><label for="f-admission_date">Admitted on</label></div>
@@ -334,23 +335,23 @@
           <div class="field-grid">
             <div class="field col-2">
               <label for="f-temperature">Temp</label>
-              <input type="text" id="f-temperature" class="vitals-input" placeholder="98.6 F">
+              <input type="text" id="f-temperature" maxlength="20" class="vitals-input" placeholder="98.6 F">
             </div>
             <div class="field col-2">
               <label for="f-pulse">Pulse</label>
-              <input type="text" id="f-pulse" class="vitals-input" placeholder="82/min">
+              <input type="text" id="f-pulse" maxlength="20" class="vitals-input" placeholder="82/min">
             </div>
             <div class="field col-2">
               <label for="f-bp">BP</label>
-              <input type="text" id="f-bp" class="vitals-input" placeholder="120/80">
+              <input type="text" id="f-bp" maxlength="20" class="vitals-input" placeholder="120/80">
             </div>
             <div class="field col-2">
               <label for="f-resp_rate">Resp rate</label>
-              <input type="text" id="f-resp_rate" class="vitals-input" placeholder="16/min">
+              <input type="text" id="f-resp_rate" maxlength="20" class="vitals-input" placeholder="16/min">
             </div>
             <div class="field col-2">
               <label for="f-spo2">SpO2</label>
-              <input type="text" id="f-spo2" class="vitals-input" placeholder="98%">
+              <input type="text" id="f-spo2" maxlength="20" class="vitals-input" placeholder="98%">
             </div>
           </div>
 
@@ -465,11 +466,11 @@
             </div>
             <div class="field col-5">
               <label for="f-follow_up_notes">Follow-up notes</label>
-              <input type="text" id="f-follow_up_notes">
+              <input type="text" id="f-follow_up_notes" maxlength="300">
             </div>
             <div class="field col-4">
               <label for="f-doctor_name">Doctor</label>
-              <input type="text" id="f-doctor_name">
+              <input type="text" id="f-doctor_name" maxlength="120">
             </div>
           </div>
           <div class="form-actions">
@@ -515,7 +516,7 @@
       <h1>Audit log</h1>
     </div>
     <div class="card">
-      <div class="section">
+      <form class="section" id="audit-form" novalidate>
         <div class="field-grid audit-filters">
           <div class="field col-2">
             <label for="audit-username">User</label>
@@ -549,11 +550,11 @@
           </div>
         </div>
         <div style="display:flex; align-items:center; gap:10px; margin-top:12px">
-          <button type="button" class="btn-secondary" id="btn-audit-apply">Apply filters</button>
+          <button type="submit" class="btn-secondary" id="btn-audit-apply">Apply filters</button>
           <button type="button" class="btn-ghost" id="btn-audit-clear">Clear</button>
           <span class="muted" id="audit-count"></span>
         </div>
-      </div>
+      </form>
     </div>
     <div class="card table-card" style="margin-top:16px">
       <div class="table-scroll" id="audit-table" aria-live="polite"></div>
@@ -565,9 +566,9 @@
 </main>
 
 <!-- ============ Dialogs ============ -->
-<dialog id="dlg-password" class="dialog">
+<dialog id="dlg-password" class="dialog" aria-labelledby="password-title">
   <form id="form-password" novalidate>
-    <h2>Change password</h2>
+    <h2 id="password-title">Change password</h2>
     <div class="field">
       <label for="pw-current">Current password</label>
       <input type="password" id="pw-current" autocomplete="current-password" required>
@@ -589,18 +590,18 @@
   </form>
 </dialog>
 
-<dialog id="dlg-user" class="dialog">
+<dialog id="dlg-user" class="dialog" aria-labelledby="user-title">
   <form id="form-user" novalidate>
-    <h2>Add user</h2>
+    <h2 id="user-title">Add user</h2>
     <div class="field">
       <label for="u-username">Username</label>
-      <input type="text" id="u-username" autocomplete="off" autocapitalize="none"
+      <input type="text" id="u-username" maxlength="50" autocomplete="off" autocapitalize="none"
              spellcheck="false" required>
       <span class="field-hint">Lowercase letters, digits, dots, dashes. Used to sign in.</span>
     </div>
     <div class="field">
       <label for="u-display">Display name</label>
-      <input type="text" id="u-display" required placeholder="e.g. Dr. Mitesh Shah">
+      <input type="text" id="u-display" maxlength="120" required placeholder="e.g. Dr. Mitesh Shah">
     </div>
     <div class="field">
       <label for="u-role">Role</label>
@@ -622,7 +623,7 @@
   </form>
 </dialog>
 
-<dialog id="dlg-reset" class="dialog">
+<dialog id="dlg-reset" class="dialog" aria-labelledby="reset-title">
   <form id="form-reset" novalidate>
     <h2 id="reset-title">Reset password</h2>
     <div class="field">
@@ -638,7 +639,7 @@
   </form>
 </dialog>
 
-<dialog id="dlg-confirm" class="dialog">
+<dialog id="dlg-confirm" class="dialog" aria-labelledby="confirm-title" aria-describedby="confirm-message">
   <form id="form-confirm">
     <h2 id="confirm-title">Are you sure?</h2>
     <p class="muted" id="confirm-message"></p>
