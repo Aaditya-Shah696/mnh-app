@@ -1642,9 +1642,9 @@ function renderDxChips() {
       el("span", { class: "dx-code", text: c.code }),
       el("span", { class: "dx-title", text: c.title }),
       el("button", {
-        type: "button", "aria-label": "Remove code " + c.code, text: "×",
+        type: "button", "aria-label": "Remove code " + c.code,
         onclick: () => removeDxCode(c.code),
-      }),
+      }, iconEl("close")),
     )));
 }
 
@@ -1691,7 +1691,7 @@ async function refreshCodeSuggestions() {
     title: "Add " + i.code + " to this record",
     onclick: () => addDxCode(i),
   },
-    el("span", { class: "dx-code", text: "+ " + i.code }),
+    el("span", { class: "dx-code" }, iconEl("plus"), i.code),
     el("span", { class: "dx-title", text: i.title }),
     i.matched ? el("span", { class: "dx-via", text: "matched “" + i.matched + "”" }) : null,
   ));
