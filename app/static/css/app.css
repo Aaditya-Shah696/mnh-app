@@ -1186,6 +1186,27 @@ table.data th {
 
 table.data td.wrap { white-space: normal; overflow-wrap: anywhere; min-width: 220px; }
 #users-table td:first-child { white-space: normal; overflow-wrap: anywhere; min-width: 130px; }
+/* On a phone each user is a small block, so no column or button is out of sight. */
+@media (max-width: 760px) {
+  #users-table :is(table, tbody) { display: block; }
+  #users-table thead { display: none; }
+  #users-table tr {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto auto;
+    gap: 4px 6px;
+    align-items: center;
+    padding: 12px 14px;
+  }
+  #users-table tr + tr { border-top: 1px solid var(--border); }
+  #users-table tr > td { padding: 0; border: 0; min-width: 0; }
+  #users-table td:nth-child(1) { grid-area: 2 / 1 / auto / -1; }
+  #users-table td:nth-child(2) { grid-area: 1 / 1; font-weight: 650; }
+  #users-table td:nth-child(5) { grid-area: 3 / 1 / auto / -1; font-size: 13px; color: var(--text-secondary); }
+  #users-table td:nth-child(5)::before { content: "Last sign-in: "; }
+  #users-table td:nth-child(6) { grid-area: 4 / 1 / auto / -1; }
+  #users-table .row-actions { flex-wrap: wrap; gap: 6px; margin-top: 6px; }
+}
+
 table.data td.mono {
   font-family: ui-monospace, "Cascadia Mono", Consolas, monospace;
   font-size: 12.5px;
