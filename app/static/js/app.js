@@ -1524,8 +1524,8 @@ async function doSaveRecord() {
   }
 }
 
-// The card's fonts cover English and common medical signs only.
-const UNPRINTABLE = /[\u0590-\u1CFF\u2E80-\uD7FF\uF900-\uFAFF]|\p{Emoji_Presentation}/u;
+// The card's fonts cover English, common medical signs, Devanagari and Gujarati.
+const UNPRINTABLE = /[\u0590-\u08FF\u0980-\u0A7F\u0B00-\u1CFF\u2E80-\uD7FF\uF900-\uFAFF]|\p{Emoji_Presentation}/u;
 
 function unprintableFields() {
   const names = [];
@@ -1549,8 +1549,8 @@ async function printRecord() {
   const unprintable = unprintableFields();
   if (unprintable.length && !(await confirmDialog(
     "Some text will not print",
-    "The printed card can't show Hindi, Gujarati or Marathi letters, or emoji. They print as black boxes. " +
-      "Write these in English letters first: " + unprintable.join(", ") + ".",
+    "The printed card can show English, Hindi, Marathi and Gujarati. Other scripts and emoji print as black boxes. " +
+      "Change these first: " + unprintable.join(", ") + ".",
     "Print anyway",
   ))) return;
   let finalising = false;

@@ -394,6 +394,7 @@ app/
   data/              icd10cm_<year>.tsv (built by scripts/build_icd10cm.py)
     drafting.py      AI course-in-hospital drafting: retrieval, de-identification, Claude call
     pdf_export.py    A4 discharge card renderer (reportlab)
+    pdf_text.py      Hindi, Marathi and Gujarati text on the card (fonts in app/data/fonts)
     backup.py        encrypted backup/restore + scheduler
   static/            no-build UI (index.html, css, js)
 alembic/             migrations (SQLite batch mode enabled)

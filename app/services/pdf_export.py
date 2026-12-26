@@ -5,6 +5,7 @@ tables, advice, follow-up, warning signs, signature block."""
 from __future__ import annotations
 
 import io
+import threading
 from datetime import date, datetime
 
 from reportlab.lib import colors
@@ -12,9 +13,9 @@ from reportlab.lib.pagesizes import A4
 from reportlab.lib.styles import ParagraphStyle
 from reportlab.lib.units import mm
 from reportlab.platypus import (
+    CondPageBreak,
     HRFlowable,
     KeepTogether,
-    Paragraph,
     SimpleDocTemplate,
     Spacer,
     Table,
@@ -22,6 +23,7 @@ from reportlab.platypus import (
 )
 
 from .. import config, models
+from .pdf_text import ShapedParagraph as Paragraph, mark_indic
 
 # Blank space left at the top of the card for pre-printed letterhead
 # stationery (sized to the old letterhead block, plus a little, plus 20%
@@ -55,9 +57,9 @@ STYLES = {
     "label": ParagraphStyle("label", fontName="Helvetica-Bold", fontSize=8.5, leading=11, textColor=MUTED),
     "value": ParagraphStyle("value", fontName="Helvetica", fontSize=10, leading=13, textColor=INK),
     "section": ParagraphStyle("section", fontName="Helvetica-Bold", fontSize=10.5, leading=13,
-                              textColor=INK, spaceBefore=8, spaceAfter=2, keepWithNext=1),
+                              textColor=INK, spaceBefore=8, spaceAfter=2),
     "subhead": ParagraphStyle("subhead", fontName="Helvetica-Bold", fontSize=9, leading=12,
-                              textColor=MUTED, spaceBefore=6, spaceAfter=2, keepWithNext=1),
+                              textColor=MUTED, spaceBefore=6, spaceAfter=2),
     "body": ParagraphStyle("body", fontName="Helvetica", fontSize=10, leading=13.5, textColor=INK),
     "table_head": ParagraphStyle("table_head", fontName="Helvetica-Bold", fontSize=8.5, leading=11, textColor=MUTED),
     "table_cell": ParagraphStyle("table_cell", fontName="Helvetica", fontSize=9.5, leading=12, textColor=INK),
@@ -75,11 +77,20 @@ def _fmt_d(value: date | None) -> str:
 
 def _esc(text: str | None) -> str:
     # The built-in fonts have no rupee sign.
-    return (text or "").replace("₹", "Rs. ").replace("&", "&amp;").replace("<", "&lt;").replace(">", "&gt;")
+    escaped = (text or "").replace("₹", "Rs. ").replace("&", "&amp;").replace("<", "&lt;").replace(">", "&gt;")
+    return mark_indic(escaped)
 
 
 def _kv(label: str, value: str | None) -> list:
     return [Paragraph(label.upper(), STYLES["label"]), Paragraph(_esc(value) or "-", STYLES["value"])]
+
+
+def _heading(text: str, style: str) -> list:
+    """A heading that moves to the next page when little would fit under it.
+
+    Not keepWithNext, which moves the whole section and leaves a large gap.
+    """
+    return [CondPageBreak(30 * mm), Paragraph(text, STYLES[style])]
 
 
 def _draft_watermark(canvas, doc) -> None:
@@ -119,7 +130,17 @@ def _tx_table(items: list[models.TreatmentItem], width: float) -> Table:
     return table
 
 
+# Shaping adds joined letters to the shared fonts as it meets them. Two cards
+# doing that at once could swap letters, so they are drawn one at a time.
+_RENDER_LOCK = threading.Lock()
+
+
 def render_discharge_pdf(record: models.DischargeRecord) -> bytes:
+    with _RENDER_LOCK:
+        return _render(record)
+
+
+def _render(record: models.DischargeRecord) -> bytes:
     clinic = config.clinic_info()
     buffer = io.BytesIO()
     doc = SimpleDocTemplate(
@@ -165,15 +186,15 @@ def render_discharge_pdf(record: models.DischargeRecord) -> bytes:
 
     # --- Clinical narrative: diagnosis first, then history
     if record.diagnosis:
-        story.append(Paragraph("Diagnosis", STYLES["section"]))
+        story += _heading("Diagnosis", "section")
         story.append(Paragraph(_esc(record.diagnosis).replace("\n", "<br/>"), STYLES["body"]))
     if record.history:
-        story.append(Paragraph("History", STYLES["section"]))
+        story += _heading("History", "section")
         story.append(Paragraph(_esc(record.history).replace("\n", "<br/>"), STYLES["body"]))
 
     # --- Examination findings: vitals row, "Others" row (signs), then
     # Systemic examination (open-ended per-system findings)
-    story.append(Paragraph("Examination findings", STYLES["section"]))
+    story += _heading("Examination findings", "section")
     vitals = [
         ("Temp", record.temperature), ("Pulse", record.pulse), ("BP", record.bp),
         ("Resp rate", record.resp_rate), ("SpO2", record.spo2),
@@ -192,7 +213,7 @@ def render_discharge_pdf(record: models.DischargeRecord) -> bytes:
     story.append(vit)
 
     # All six signs print as pertinent negatives: ticked = Yes, else No.
-    story.append(Paragraph("Others", STYLES["subhead"]))
+    story += _heading("Others", "subhead")
     sign_cells = [
         _kv(label, "Yes" if getattr(record, attr) == "yes" else "No")
         for label, attr in SIGNS
@@ -212,7 +233,7 @@ def render_discharge_pdf(record: models.DischargeRecord) -> bytes:
     exam_lines = [(label, getattr(record, attr)) for label, attr in SYSTEMS]
     exam_lines.append(("General examination", record.examination_findings))
     if any(text for _, text in exam_lines):
-        story.append(Paragraph("Systemic examination", STYLES["subhead"]))
+        story += _heading("Systemic examination", "subhead")
         for label, text in exam_lines:
             if text:
                 story.append(Paragraph(
@@ -227,27 +248,27 @@ def render_discharge_pdf(record: models.DischargeRecord) -> bytes:
     ]
     for title, text in sections:
         if text:
-            story.append(Paragraph(title, STYLES["section"]))
+            story += _heading(title, "section")
             story.append(Paragraph(_esc(text).replace("\n", "<br/>"), STYLES["body"]))
 
     hospital_items = [t for t in record.treatment_items if t.category == "hospital"]
     discharge_items = [t for t in record.treatment_items if t.category == "discharge"]
     if hospital_items:
-        story.append(Paragraph("Treatment given in hospital", STYLES["section"]))
+        story += _heading("Treatment given in hospital", "section")
         story.append(_tx_table(hospital_items, width))
     if discharge_items:
-        story.append(Paragraph("Medicines on discharge", STYLES["section"]))
+        story += _heading("Medicines on discharge", "section")
         story.append(_tx_table(discharge_items, width))
 
     if record.advice:
-        story.append(Paragraph("Advice", STYLES["section"]))
+        story += _heading("Advice", "section")
         story.append(Paragraph(_esc(record.advice).replace("\n", "<br/>"), STYLES["body"]))
 
     follow_up = " ".join(
         x for x in (_fmt_d(record.follow_up_date), _esc(record.follow_up_notes)) if x
     )
     if follow_up:
-        story.append(Paragraph("Follow-up", STYLES["section"]))
+        story += _heading("Follow-up", "section")
         story.append(Paragraph(follow_up, STYLES["body"]))
 
     # --- Warning signs (always printed; text editable in data/clinic.json)
