@@ -462,7 +462,7 @@ button svg, a svg { flex: none; }
   .record-row { grid-template-columns: minmax(0, 1fr) auto; }
   .record-row .r-date { grid-area: 1 / 2; }
   .record-row .r-dx { grid-column: 1; }
-  .record-row > .icon-label { justify-self: end; }
+  .record-row > .icon-label, .record-row .r-chip { justify-self: end; }
 }
 
 .list-footer {
@@ -682,6 +682,7 @@ button svg, a svg { flex: none; }
   gap: 8px;
   min-height: 28px;
 }
+.label-row .btn-compact { margin-block: -6px; } /* the label sets the height, not the button */
 
 .btn-compact { font-size: 13px; padding: 4px 9px; gap: 5px; color: var(--accent); }
 .btn-compact:hover:not(:disabled) { color: var(--accent-hover); background: var(--accent-soft); }
@@ -987,6 +988,7 @@ button svg, a svg { flex: none; }
   /* 16px stops iPhones zooming in when a field is tapped. */
   input[type], textarea, select { font-size: 16px; }
   input:not([type="checkbox"]), textarea, select { min-height: 42px; }
+  .list-header { min-height: 0; }
   .list-tools, .list-header .list-tools .search-box { width: 100%; flex: 1 1 100%; }
   .editor-toolbar { gap: 8px; }
   .editor-toolbar h1 { flex: 1 1 calc(100% - 150px); min-width: 0; font-size: 18px; overflow-wrap: anywhere; }

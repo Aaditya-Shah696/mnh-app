@@ -101,7 +101,8 @@ function fmtDate(iso) {
   // A bare date would be read as UTC, which is the day before in the Americas.
   const d = new Date(iso.length === 10 ? iso + "T00:00" : iso);
   if (Number.isNaN(d.getTime())) return "";
-  return d.toLocaleDateString("en-GB", { day: "2-digit", month: "short", year: "numeric" }); // as on the printed card
+  return d.toLocaleDateString("en-GB", { day: "2-digit", month: "short", year: "numeric" })
+    .replace("Sept", "Sep"); // as on the printed card
 }
 
 // Server timestamps are naive UTC ("2026-09-13T10:22:01"); mark them so the
