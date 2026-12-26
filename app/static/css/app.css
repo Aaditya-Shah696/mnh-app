@@ -1098,7 +1098,7 @@ button svg, a svg { flex: none; }
   border-bottom: 1px solid var(--warn-soft-border);
 }
 
-#confirm-message { white-space: pre-line; }
+#confirm-message { margin: 0; white-space: pre-line; }
 
 .record-row .r-actions { display: flex; gap: 6px; }
 .record-row.has-actions { position: relative; cursor: pointer; }
