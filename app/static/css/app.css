@@ -12,6 +12,7 @@
   --surface-sunken: #f1f1f0;
   --border: #e0e0de;
   --border-strong: #c8c8c5;
+  --border-input: #8c8c89; /* 3:1 or better, so an empty box is easy to see */
   --text: #1c1c1f;
   --text-secondary: #55555c;
   --text-faint: #6b6b73; /* 4.5:1 or better on every surface */
@@ -188,7 +189,7 @@ input[type="search"], input[type="tel"], textarea, select {
   font: inherit;
   color: var(--text);
   background: var(--surface);
-  border: 1px solid var(--border-strong);
+  border: 1px solid var(--border-input);
   border-radius: var(--radius-control);
   padding: 8px 10px;
   width: 100%;
@@ -886,7 +887,7 @@ button svg, a svg { flex: none; }
   font: inherit;
   color: var(--text);
   background: var(--surface);
-  border: 1px solid var(--border-strong);
+  border: 1px solid var(--border-input);
   border-radius: var(--radius-control);
   padding: 8px 10px;
   width: 100%;
@@ -1192,7 +1193,7 @@ dialog.dialog input[type="password"] {
   font: inherit;
   color: var(--text);
   background: var(--surface);
-  border: 1px solid var(--border-strong);
+  border: 1px solid var(--border-input);
   border-radius: var(--radius-control);
   padding: 8px 10px;
   width: 100%;
