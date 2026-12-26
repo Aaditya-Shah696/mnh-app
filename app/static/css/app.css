@@ -161,6 +161,9 @@ html, body {
 
 .field { display: flex; flex-direction: column; justify-content: flex-end; gap: 5px; min-width: 0; }
 
+/* Boxes that grow, and the name error, must not push neighbouring labels down. */
+.field:has(> textarea), .patient-picker ~ .field { justify-content: flex-start; }
+
 .col-2 { grid-column: span 2; }
 .col-3 { grid-column: span 3; }
 .col-4 { grid-column: span 4; }
@@ -194,6 +197,7 @@ input[type="search"], input[type="tel"], textarea, select {
 
 input[type], select { min-height: 41px; }
 input[type="checkbox"] { min-height: 0; }
+input[type^="date"] { padding-block: 7px; } /* the browser's date parts are taller than text */
 textarea { resize: vertical; min-height: 64px; }
 
 /* Notes start one line tall and grow with the text, which keeps the form short. */
@@ -962,6 +966,7 @@ button svg, a svg { flex: none; }
   .card .list-divider { padding-inline: 14px; }
   /* 16px stops iPhones zooming in when a field is tapped. */
   input[type], textarea, select { font-size: 16px; }
+  input:not([type="checkbox"]), textarea, select { min-height: 42px; }
   .list-tools, .list-header .list-tools .search-box { width: 100%; flex: 1 1 100%; }
   .editor-toolbar { gap: 8px; }
   .editor-toolbar h1 { flex: 1 1 calc(100% - 150px); min-width: 0; font-size: 18px; overflow-wrap: anywhere; }
