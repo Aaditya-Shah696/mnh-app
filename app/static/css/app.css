@@ -1063,7 +1063,7 @@ button svg, a svg { flex: none; }
   -webkit-line-clamp: 2;
   -webkit-box-orient: vertical;
   overflow: hidden;
-  white-space: pre-line;
+  white-space: normal;
 }
 
 .record-row .r-snippet mark {
@@ -1182,13 +1182,14 @@ table.data th {
   background: var(--surface-sunken);
 }
 
-table.data td.wrap { white-space: normal; min-width: 220px; }
+table.data td.wrap { white-space: normal; overflow-wrap: anywhere; min-width: 220px; }
+#users-table td:first-child { white-space: normal; overflow-wrap: anywhere; min-width: 130px; }
 table.data td.mono {
   font-family: ui-monospace, "Cascadia Mono", Consolas, monospace;
   font-size: 12.5px;
   color: var(--text-secondary);
 }
-table.data td .row-actions { display: flex; gap: 4px; flex-wrap: wrap; }
+table.data td .row-actions { display: flex; gap: 4px; }
 table.data td .row-actions button { font-size: 13px; padding: 4px 9px; }
 
 .table-footer { display: flex; justify-content: center; padding: 10px; }

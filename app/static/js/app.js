@@ -661,7 +661,8 @@ async function loadSearchResults(query, seq) {
         title: hit.keyword ? "Matched the words you typed here" : "Related in meaning to your search",
       }),
       el("span", { class: "r-date", text: visitDate(r) }),
-      hit.snippet.length ? snippetEl(hit.snippet) : null,
+      hit.snippet.length && hit.snippet.map((p) => p.text).join("").trim() !== (r.diagnosis || "").trim()
+        ? snippetEl(hit.snippet) : null, // the diagnosis is already on the row
     );
     row.classList.add("is-hit");
     nodes.push(row);
