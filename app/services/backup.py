@@ -24,7 +24,7 @@ import sqlite3
 import threading
 import time
 from contextlib import contextmanager
-from datetime import datetime
+from datetime import datetime, timezone
 from pathlib import Path
 
 import pyzipper
@@ -110,7 +110,7 @@ def last_backup_time() -> datetime | None:
     backups = list_backups()
     if not backups:
         return None
-    return datetime.fromtimestamp(backups[-1].stat().st_mtime)
+    return datetime.fromtimestamp(backups[-1].stat().st_mtime, timezone.utc)
 
 
 def _archive_path() -> Path:
@@ -240,7 +240,7 @@ def _scheduler_loop() -> None:
             last = last_backup_time()
             due = (
                 last is None
-                or (datetime.now() - last).total_seconds()
+                or (datetime.now(timezone.utc) - last).total_seconds()
                 >= config.BACKUP_INTERVAL_HOURS * 3600
             )
             if due and config.DB_PATH.exists():

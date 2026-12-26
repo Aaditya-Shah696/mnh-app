@@ -55,9 +55,9 @@ STYLES = {
     "label": ParagraphStyle("label", fontName="Helvetica-Bold", fontSize=8.5, leading=11, textColor=MUTED),
     "value": ParagraphStyle("value", fontName="Helvetica", fontSize=10, leading=13, textColor=INK),
     "section": ParagraphStyle("section", fontName="Helvetica-Bold", fontSize=10.5, leading=13,
-                              textColor=INK, spaceBefore=8, spaceAfter=2),
+                              textColor=INK, spaceBefore=8, spaceAfter=2, keepWithNext=1),
     "subhead": ParagraphStyle("subhead", fontName="Helvetica-Bold", fontSize=9, leading=12,
-                              textColor=MUTED, spaceBefore=6, spaceAfter=2),
+                              textColor=MUTED, spaceBefore=6, spaceAfter=2, keepWithNext=1),
     "body": ParagraphStyle("body", fontName="Helvetica", fontSize=10, leading=13.5, textColor=INK),
     "table_head": ParagraphStyle("table_head", fontName="Helvetica-Bold", fontSize=8.5, leading=11, textColor=MUTED),
     "table_cell": ParagraphStyle("table_cell", fontName="Helvetica", fontSize=9.5, leading=12, textColor=INK),
@@ -74,7 +74,8 @@ def _fmt_d(value: date | None) -> str:
 
 
 def _esc(text: str | None) -> str:
-    return (text or "").replace("&", "&amp;").replace("<", "&lt;").replace(">", "&gt;")
+    # The built-in fonts have no rupee sign.
+    return (text or "").replace("₹", "Rs. ").replace("&", "&amp;").replace("<", "&lt;").replace(">", "&gt;")
 
 
 def _kv(label: str, value: str | None) -> list:
@@ -147,10 +148,11 @@ def render_discharge_pdf(record: models.DischargeRecord) -> bytes:
         [_kv("Admitted on", _fmt_dt(record.admission_date)),
          _kv("Discharged on", _fmt_dt(record.discharge_date)),
          _kv("Ward", record.ward)],
-        [_kv("Weight", record.weight), _kv("Height", record.height), _kv("", "")],
+        [_kv("Weight", record.weight), _kv("Height", record.height), ""],
     ]
     info = Table(grid_rows, colWidths=[width / 3.0] * 3)
     info.setStyle(TableStyle([
+        ("SPAN", (1, 2), (2, 2)),
         ("VALIGN", (0, 0), (-1, -1), "TOP"),
         ("BOX", (0, 0), (-1, -1), 0.7, LINE),
         ("INNERGRID", (0, 0), (-1, -1), 0.3, LIGHT_LINE),

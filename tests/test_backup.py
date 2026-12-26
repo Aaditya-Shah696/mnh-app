@@ -3,6 +3,7 @@ import sqlite3
 import subprocess
 import sys
 import time
+from datetime import datetime, timezone
 from pathlib import Path
 
 import pyzipper
@@ -47,6 +48,10 @@ def test_backup_status_endpoint(client):
     status = client.get("/api/backup/status").json()
     assert status["backup_count"] >= 1
     assert status["last_backup"] is not None
+    # Zoned, so the browser shows local time and the scheduler can compare it.
+    assert status["last_backup"].endswith("+00:00")
+    age = datetime.now(timezone.utc) - backup.last_backup_time()
+    assert 0 <= age.total_seconds() < 600
 
 
 def test_manual_backup_endpoint(client):

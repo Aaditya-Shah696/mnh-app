@@ -94,3 +94,28 @@ def test_draft_watermark(client, patient):
 
 def test_pdf_missing_record_404(client):
     assert client.get("/api/records/999999/pdf").status_code == 404
+
+
+def test_pdf_headings_stay_with_their_section(client, patient):
+    """No heading is left alone at the foot of a page, wherever the break falls."""
+    headings = {"Investigations", "Course in hospital", "Medicines on discharge",
+                "Treatment given in hospital", "Others", "Systemic examination", "Advice", "Follow-up"}
+    medicines = [{"category": "discharge", "drug": f"Medicine {i}", "dose": "5 ml"} for i in range(40)]
+    rid = client.post("/api/records", json=make_record_payload(patient["id"])).json()["id"]
+    for lines in range(4, 44, 3):
+        client.put(f"/api/records/{rid}", json=make_record_payload(
+            patient["id"], history="\n".join(f"Line {i}" for i in range(lines)),
+            treatment_items=medicines))
+        reader = PdfReader(io.BytesIO(client.get(f"/api/records/{rid}/pdf").content))
+        for page in reader.pages[:-1]:
+            last = page.extract_text().strip().splitlines()[-1].strip()
+            assert last not in headings, (lines, last)
+    client.delete(f"/api/records/{rid}")
+
+
+def test_pdf_rupee_sign_and_height_cell(client, patient):
+    rid = client.post("/api/records", json=make_record_payload(
+        patient["id"], advice="Consultation ₹500")).json()["id"]
+    text = _pdf_text(client.get(f"/api/records/{rid}/pdf").content)
+    assert "Rs. 500" in text and "HEIGHT" in text
+    client.delete(f"/api/records/{rid}")
