@@ -620,7 +620,8 @@ const SEARCH_SECTION_LABELS = {
 
 function snippetEl(parts) {
   return el("span", { class: "r-snippet" },
-    ...parts.map((p) => (p.hit ? el("mark", { text: p.text }) : document.createTextNode(p.text))));
+    ...parts.map((p) => (p.hit ? el("mark", { text: p.text })
+      : document.createTextNode(p.text.replace(/\s*\n\s*/g, " \u00b7 ")))));
 }
 
 // Search over every live record: words typed (keyword index) first, then a
