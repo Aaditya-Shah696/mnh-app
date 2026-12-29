@@ -110,3 +110,12 @@ def test_docs_disabled_in_production(monkeypatch):
     finally:
         monkeypatch.setattr(cfg, "IS_PRODUCTION", False)
         importlib.reload(main_module)
+
+
+def test_page_files_are_rechecked_so_a_deploy_shows_on_the_next_load(client):
+    for path in ("/", "/static/js/app.js", "/static/css/app.css"):
+        first = client.get(path)
+        assert first.headers["cache-control"] == "no-cache"
+        again = client.get(path, headers={"If-None-Match": first.headers["etag"]})
+        assert again.status_code == (304 if path.startswith("/static/") else 200)
+        assert again.headers["cache-control"] == "no-cache"

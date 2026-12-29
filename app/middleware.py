@@ -68,4 +68,8 @@ def install(app: FastAPI) -> None:
             # Patient data must never sit in a browser or proxy cache.
             h["Cache-Control"] = "no-store"
             h.setdefault("Pragma", "no-cache")
+        else:
+            # Browsers may keep the page and its files but must ask whether
+            # they changed (a 304 if not), so a deploy shows on the next load.
+            h.setdefault("Cache-Control", "no-cache")
         return response
