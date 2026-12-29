@@ -355,6 +355,9 @@ class MatchQuery(BaseModel):
     text: str = Field(min_length=1)
     limit: int = Field(default=5, ge=1, le=20)
     exclude_record_id: int | None = None
+    # The visit being written up, so another copy of it is not offered as a match.
+    patient_id: int | None = None
+    admission_date: datetime | None = None
 
 
 class MatchRecord(BaseModel):

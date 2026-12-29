@@ -467,8 +467,10 @@ def select_exemplars(
         return [], None
     try:
         vec = embeddings.embed_text(text)
+        patient_id = _get(fields, "patient_id")
         ranked = embeddings.rank_similar(
             db, vec, limit=limit, exclude_record_id=exclude_record_id,
+            exclude_visit=(patient_id, _get(fields, "admission_date")) if patient_id else None,
             where=(
                 models.DischargeRecord.status == "final",
                 models.DischargeRecord.course_in_hospital.is_not(None),

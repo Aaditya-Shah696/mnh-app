@@ -115,3 +115,76 @@ def test_every_record_shown_by_match_is_audited_once_per_window(client, patient)
     assert len(_match_view_rows(client, viewer_id)) == len(shown)
 
     client.delete(f"/api/records/{rid}")
+
+
+def _visit(client, patient_id, admitted, status="final", history="Hoarse cry and barking cough at night"):
+    resp = client.post("/api/records", json=make_record_payload(
+        patient_id, diagnosis="Croup with stridor", history=history,
+        admission_date=admitted, discharge_date=None, status=status,
+        course_in_hospital="Settled with nebulised adrenaline",
+    ))
+    assert resp.status_code == 201, resp.text
+    return resp.json()
+
+
+def _matched(client, **query):
+    text = "Croup with stridor\nHoarse cry and barking cough at night"
+    resp = client.post("/api/match", json={"text": text, "limit": 20, **query})
+    assert resp.status_code == 200, resp.text
+    return {r["record"]["id"] for r in resp.json()}
+
+
+def test_other_copies_of_the_same_visit_are_not_matches(client, patient):
+    other_child = client.post("/api/patients", json={"name": "Croup Neighbour"}).json()
+    current = _visit(client, patient["id"], "2026-08-10T09:00:00", status="draft")
+    same_day = _visit(client, patient["id"], "2026-08-10T21:30:00")
+    earlier = _visit(client, patient["id"], "2026-05-02T09:00:00")
+    neighbour = _visit(client, other_child["id"], "2026-08-10T09:00:00")
+    ids = {current["id"], same_day["id"], earlier["id"], neighbour["id"]}
+    visit = {"patient_id": patient["id"], "admission_date": "2026-08-10T09:00"}
+
+    found = _matched(client, exclude_record_id=current["id"], **visit)
+    assert found & ids == {earlier["id"], neighbour["id"]}
+    # The first save can land before the page knows the new record's id.
+    assert _matched(client, **visit) & ids == {earlier["id"], neighbour["id"]}
+
+    for rid in ids:
+        client.delete(f"/api/records/{rid}")
+
+
+def test_undated_copy_is_left_out_only_when_near_identical(client, patient):
+    copy = _visit(client, patient["id"], None, status="draft")
+    different = _visit(client, patient["id"], None, history="Fever, rash and joint pain for a week")
+    # The wording the copy is stored by, so the match is exact.
+    from app.services import embeddings
+    text = embeddings.section_texts(copy)["summary"]
+    results = client.post("/api/match", json={
+        "text": text, "limit": 20, "patient_id": patient["id"], "admission_date": "2026-08-10T09:00",
+    }).json()
+    found = {r["record"]["id"] for r in results}
+    assert copy["id"] not in found
+    assert different["id"] in found
+    for rid in (copy["id"], different["id"]):
+        client.delete(f"/api/records/{rid}")
+
+
+def test_drafting_does_not_learn_from_a_copy_of_the_same_visit(client, patient):
+    from app import schemas
+    from app.database import SessionLocal
+    from app.services import drafting
+
+    same_day = _visit(client, patient["id"], "2026-08-10T21:30:00")
+    earlier = _visit(client, patient["id"], "2026-05-02T09:00:00")
+    fields = schemas.DraftRequest(
+        patient_id=patient["id"], admission_date="2026-08-10T09:00:00",
+        diagnosis="Croup with stridor", history="Hoarse cry and barking cough at night",
+    )
+    db = SessionLocal()
+    try:
+        exemplars, _ = drafting.select_exemplars(db, fields, exclude_record_id=None, limit=20)
+    finally:
+        db.close()
+    used = {record_id for record_id, _ in exemplars}
+    assert earlier["id"] in used and same_day["id"] not in used
+    for rid in (same_day["id"], earlier["id"]):
+        client.delete(f"/api/records/{rid}")

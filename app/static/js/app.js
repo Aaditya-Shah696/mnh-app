@@ -1197,6 +1197,7 @@ function lockPatient(patient) {
   $("patient-locked").classList.remove("hidden");
   $("patient-editor").classList.add("hidden");
   hideSuggestions();
+  scheduleMatch();
 }
 
 function unlockPatient() {
@@ -1504,6 +1505,9 @@ async function doSaveRecord() {
       record = await api("/api/records", { json: payload });
       if (seq !== state.viewSeq) { toast("Record saved"); return true; }
       state.recordId = record.id;
+      // A search sent before the save could not leave this record out.
+      state.matchRequestSeq += 1;
+      scheduleMatch();
       state.editorHash = state.pageHash = "#/record/" + record.id;
       history.replaceState(null, "", state.editorHash);
     } else {
@@ -1867,8 +1871,15 @@ async function runMatch() {
     state.lastMatchKey = "";
     return;
   }
-  if (text === state.lastMatchKey) return;
-  state.lastMatchKey = text;
+  const query = {
+    text, limit: 5,
+    exclude_record_id: state.recordId,
+    patient_id: state.patient ? state.patient.id : null,
+    admission_date: $("f-admission_date").value || null,
+  };
+  const key = JSON.stringify(query);
+  if (key === state.lastMatchKey) return;
+  state.lastMatchKey = key;
 
   // A request fired while the embedding model is still cold-loading (seen
   // ~3.5s in practice, vs ~50ms once warm) can resolve AFTER a later,
@@ -1878,9 +1889,7 @@ async function runMatch() {
 
   let results;
   try {
-    results = await api("/api/match", {
-      json: { text, limit: 5, exclude_record_id: state.recordId },
-    });
+    results = await api("/api/match", { json: query });
   } catch (err) {
     if (requestId !== state.matchRequestSeq) return; // superseded by a newer request
     if (err.status === 401) return;

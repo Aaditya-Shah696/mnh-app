@@ -67,7 +67,8 @@ def match_records(
     Similarity is cosine distance between local sentence embeddings of
     diagnosis + history + treatment text. If the embedding model cannot
     load, this fails loudly with 503; there is no degraded keyword-match
-    fallback. Soft-deleted records are never candidates.
+    fallback. Soft-deleted records and other copies of the visit being
+    written up are never candidates.
     """
     try:
         query_vec = embeddings.embed_text(query.text)
@@ -77,6 +78,7 @@ def match_records(
     try:
         chosen = embeddings.rank_similar(
             db, query_vec, limit=query.limit, exclude_record_id=query.exclude_record_id,
+            exclude_visit=(query.patient_id, query.admission_date) if query.patient_id else None,
         )
     except embeddings.EmbeddingMismatch as exc:
         raise HTTPException(status_code=503, detail=str(exc)) from exc

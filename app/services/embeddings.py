@@ -21,6 +21,7 @@ import hashlib
 import logging
 import threading
 from collections import Counter
+from datetime import datetime
 from itertools import chain
 
 import numpy as np
@@ -345,18 +346,36 @@ def rank_similar(
     *,
     limit: int,
     exclude_record_id: int | None = None,
+    exclude_visit: tuple[int, datetime | None] | None = None,
     where=(),
     section: str = "summary",
 ) -> list[tuple[int, float]]:
     """Ids and cosine scores of the `limit` live records most similar to
     `query_vec` in one section, best first. `where` adds SQLAlchemy
-    conditions on DischargeRecord (e.g. status == "final")."""
+    conditions on DischargeRecord (e.g. status == "final").
+
+    `exclude_visit` is (patient id, admission date) of the visit being
+    written up. Any other copy of that visit is left out: a record of the
+    same patient admitted the same day or, when either admission date is
+    missing, one that is near-identical. Their other visits still match."""
     ids, scores = _scores(db, query_vec, section)
     if not len(ids):
         return []
     mask = np.ones(len(ids), dtype=bool)
     if exclude_record_id is not None:
         mask &= ids != exclude_record_id
+    if exclude_visit is not None:
+        patient_id, admitted = exclude_visit
+        for record_id, other in db.execute(
+            select(models.DischargeRecord.id, models.DischargeRecord.admission_date)
+            .where(models.DischargeRecord.patient_id == patient_id)
+        ):
+            copies = ids == record_id
+            if admitted is None or other is None:
+                copies &= scores >= config.DUPLICATE_SIMILARITY
+            elif admitted.date() != other.date():
+                continue
+            mask &= ~copies
     if where:
         allowed = np.fromiter(
             db.scalars(select(models.DischargeRecord.id).where(*where)), dtype=np.int64,
