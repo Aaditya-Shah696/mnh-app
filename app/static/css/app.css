@@ -356,6 +356,7 @@ button svg, a svg { flex: none; }
 .icon-label.is-draft { color: var(--warn-text); background: var(--warn-soft); }
 .icon-label.is-deleted { color: var(--danger); background: var(--danger-soft); }
 .icon-label.is-ok { color: var(--accent); }
+.icon-label.is-sex { padding: 0; margin-right: 6px; vertical-align: -3px; }
 .with-icon { display: flex; align-items: center; gap: 8px; }
 
 /* ---------- Status chips ---------- */

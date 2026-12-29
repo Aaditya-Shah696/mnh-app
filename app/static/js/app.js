@@ -31,6 +31,8 @@ for (const [name, shape] of Object.entries({
   warning: '<path d="M128 36l104 180H24zM128 104v48M128 184v1"/>',
   calendar: '<path d="M40 56h176v152H40zM40 104h176M88 32v40M168 32v40M96 156l24 22 42-42"/>',
   check: '<path d="M40 144l56 56L224 72"/>',
+  female: '<circle cx="128" cy="92" r="60"/><path d="M128 152v80M92 194h72"/>',
+  male: '<circle cx="104" cy="152" r="60"/><path d="M146 110l70-70M156 40h60v60"/>',
 })) {
   ICONS[name] = '<svg width="16" height="16" viewBox="0 0 256 256" fill="none" stroke="currentColor" ' +
     'stroke-width="18" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' + shape + "</svg>";
@@ -77,6 +79,14 @@ function iconLabel(name, label, className) {
   span.setAttribute("role", "img");
   span.setAttribute("aria-label", label);
   return span;
+}
+
+// "♀ b. 26 Feb 2023": the sex as an icon, then the other details as text.
+function patientDetails(patient, details, separator) {
+  const label = { F: "Female", M: "Male" }[patient.sex];
+  const text = [label ? null : patient.sex, ...details].filter(Boolean).join(separator);
+  if (!label) return [text || "No details on file"];
+  return [iconLabel(label.toLowerCase(), label, "is-sex"), text];
 }
 
 function debounce(fn, ms) {
@@ -793,11 +803,8 @@ async function loadPatientList(query) {
     listRow(Boolean(p.deleted_at), "Open deleted patient " + p.name,
       () => navigate("#/patient/" + p.id),
       el("span", { class: "r-name", text: p.name }),
-      el("span", {
-        class: "r-dx",
-        text: [p.sex, p.dob ? "b. " + fmtDate(p.dob) : "", p.chronic_conditions]
-          .filter(Boolean).join(" · ") || "No details on file",
-      }),
+      el("span", { class: "r-dx" },
+        ...patientDetails(p, [p.dob ? "b. " + fmtDate(p.dob) : "", p.chronic_conditions], " · ")),
       p.deleted_at ? restoreButton("Restore", () => restorePatient(p.id)) : null,
     )
   ));
@@ -1190,10 +1197,8 @@ function fillAge() {
 function lockPatient(patient) {
   state.patient = patient;
   $("pl-name").textContent = patient.name;
-  const bits = [];
-  if (patient.sex) bits.push(patient.sex);
-  if (patient.dob) bits.push("b. " + fmtDate(patient.dob));
-  $("pl-meta").textContent = bits.join(", ") || "No details on file";
+  $("pl-meta").replaceChildren(
+    ...patientDetails(patient, [patient.dob ? "b. " + fmtDate(patient.dob) : ""], ", "));
   $("patient-locked").classList.remove("hidden");
   $("patient-editor").classList.add("hidden");
   hideSuggestions();
@@ -1233,10 +1238,9 @@ const suggestPatients = debounce(async () => {
   box.replaceChildren(...patients.slice(0, 8).map((p) =>
     el("button", { type: "button", onclick: () => { lockPatient(p); fillAge(); markDirty(); } },
       el("span", { text: p.name }),
-      el("span", {
-        class: "ps-meta",
-        text: [p.sex, p.dob ? fmtDate(p.dob) : ""].filter(Boolean).join(", "),
-      }),
+      p.sex || p.dob
+        ? el("span", { class: "ps-meta" }, ...patientDetails(p, [p.dob ? fmtDate(p.dob) : ""], ", "))
+        : null,
     )
   ));
   box.classList.remove("hidden");
