@@ -115,6 +115,12 @@ function fmtDate(iso) {
     .replace("Sept", "Sep"); // as on the printed card
 }
 
+// A date of birth as dd/mm/yy: "2023-02-26" gives "26/02/23".
+function fmtDob(iso) {
+  const [, year, month, day] = /^\d\d(\d\d)-(\d\d)-(\d\d)/.exec(iso || "") || [];
+  return day ? day + "/" + month + "/" + year : "";
+}
+
 // Server timestamps are naive UTC ("2026-09-13T10:22:01"); mark them so the
 // browser shows local time.
 function fmtDateTime(iso) {
@@ -804,7 +810,7 @@ async function loadPatientList(query) {
       () => navigate("#/patient/" + p.id),
       el("span", { class: "r-name", text: p.name }),
       el("span", { class: "r-dx" },
-        ...patientDetails(p, [p.dob ? "b. " + fmtDate(p.dob) : "", p.chronic_conditions], " · ")),
+        ...patientDetails(p, [p.dob ? "b. " + fmtDob(p.dob) : "", p.chronic_conditions], " · ")),
       p.deleted_at ? restoreButton("Restore", () => restorePatient(p.id)) : null,
     )
   ));
@@ -1198,7 +1204,7 @@ function lockPatient(patient) {
   state.patient = patient;
   $("pl-name").textContent = patient.name;
   $("pl-meta").replaceChildren(
-    ...patientDetails(patient, [patient.dob ? "b. " + fmtDate(patient.dob) : ""], ", "));
+    ...patientDetails(patient, [patient.dob ? "b. " + fmtDob(patient.dob) : ""], ", "));
   $("patient-locked").classList.remove("hidden");
   $("patient-editor").classList.add("hidden");
   hideSuggestions();
@@ -1239,7 +1245,7 @@ const suggestPatients = debounce(async () => {
     el("button", { type: "button", onclick: () => { lockPatient(p); fillAge(); markDirty(); } },
       el("span", { text: p.name }),
       p.sex || p.dob
-        ? el("span", { class: "ps-meta" }, ...patientDetails(p, [p.dob ? fmtDate(p.dob) : ""], ", "))
+        ? el("span", { class: "ps-meta" }, ...patientDetails(p, [p.dob ? fmtDob(p.dob) : ""], ", "))
         : null,
     )
   ));
